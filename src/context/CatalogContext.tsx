@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
-import { Video, Performer, Tag, Collection } from "@/types";
-import { createCollection, createPerformer, createTag, deleteVideo, fetchCatalogData, upsertVideo } from "@/lib/catalogApi";
+import { Video, Performer, Tag, Collection, ItemKind, VIDEO_FIELD } from "@/types";
+import { createCollection, createPerformer, createTag, deleteItem, deleteVideo, fetchCatalogData, mergeItems, renameItem, upsertVideo } from "@/lib/catalogApi";
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
@@ -19,6 +19,9 @@ interface CatalogContextType {
   addPerformer: (name: string) => Promise<Performer>;
   addTag: (name: string) => Promise<Tag>;
   addCollection: (name: string) => Promise<Collection>;
+  renameCatalogItem: (kind: ItemKind, id: string, name: string) => Promise<void>;
+  mergeCatalogItems: (kind: ItemKind, sourceId: string, targetId: string) => Promise<void>;
+  removeCatalogItem: (kind: ItemKind, id: string) => Promise<void>;
 }
 
 const CatalogContext = createContext<CatalogContextType | null>(null);
@@ -92,7 +95,39 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     return collection;
   }, []);
 
-  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, updateVideo, addVideo, removeVideo, addPerformer, addTag, addCollection }}>{children}</CatalogContext.Provider>;
+  const renameCatalogItem = useCallback(async (kind: ItemKind, id: string, name: string) => {
+    await renameItem(kind, id, name);
+    const rename = <T extends { id: string; name: string }>(prev: T[]) => prev.map((item) => (item.id === id ? { ...item, name } : item)).sort(byName);
+    if (kind === "performer") setPerformers(rename);
+    else if (kind === "tag") setTags(rename);
+    else setCollections(rename);
+  }, []);
+
+  // Videos are updated too, so saving one later can't link it to a deleted item.
+  const dropItem = useCallback((kind: ItemKind, id: string, replacementId?: string) => {
+    const field = VIDEO_FIELD[kind];
+    setVideos((prev) => prev.map((video) => {
+      if (!video[field].includes(id)) return video;
+      const linked = video[field].flatMap((linkedId) => (linkedId !== id ? [linkedId] : replacementId ? [replacementId] : []));
+      return { ...video, [field]: [...new Set(linked)] };
+    }));
+    const drop = <T extends { id: string }>(prev: T[]) => prev.filter((item) => item.id !== id);
+    if (kind === "performer") setPerformers(drop);
+    else if (kind === "tag") setTags(drop);
+    else setCollections(drop);
+  }, []);
+
+  const mergeCatalogItems = useCallback(async (kind: ItemKind, sourceId: string, targetId: string) => {
+    await mergeItems(kind, sourceId, targetId);
+    dropItem(kind, sourceId, targetId);
+  }, [dropItem]);
+
+  const removeCatalogItem = useCallback(async (kind: ItemKind, id: string) => {
+    await deleteItem(kind, id);
+    dropItem(kind, id);
+  }, [dropItem]);
+
+  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, updateVideo, addVideo, removeVideo, addPerformer, addTag, addCollection, renameCatalogItem, mergeCatalogItems, removeCatalogItem }}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

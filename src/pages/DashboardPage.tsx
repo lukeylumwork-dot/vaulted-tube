@@ -10,8 +10,10 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Plus, Edit2, Files, Save, Trash2, X } from "lucide-react";
+import ManageItems from "@/components/ManageItems";
 import PickerField from "@/components/PickerField";
 import VideoCard from "@/components/VideoCard";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { randomPlaceholderColor } from "@/lib/colors";
 import { uploadThumbnailForVideo } from "@/lib/thumbnailStorage";
@@ -23,6 +25,7 @@ export default function DashboardPage() {
   const { videos, performers, tags, collections, loading, error, reload, addVideo, updateVideo, removeVideo, addPerformer, addTag, addCollection } = useCatalog();
   const { toast } = useToast();
   const [mode, setMode] = useState<"list" | "add" | "edit">("list");
+  const [tab, setTab] = useState("videos");
   const [editingVideo, setEditingVideo] = useState<Video | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -169,31 +172,46 @@ export default function DashboardPage() {
       <div className="animate-fade-in">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-sm font-semibold text-foreground uppercase tracking-wide">Manage Catalog</h1>
-          <div className="flex gap-2">
-            <Button asChild variant="outline" size="sm" className="h-7 text-xs">
-              <Link to="/dashboard/upload"><Files className="h-3 w-3 mr-1" /> Add several videos</Link>
-            </Button>
-            <Button size="sm" onClick={() => setMode("add")} className="h-7 text-xs">
-              <Plus className="h-3 w-3 mr-1" /> Add Item
-            </Button>
-          </div>
+          {tab === "videos" && (
+            <div className="flex gap-2">
+              <Button asChild variant="outline" size="sm" className="h-7 text-xs">
+                <Link to="/dashboard/upload"><Files className="h-3 w-3 mr-1" /> Add several videos</Link>
+              </Button>
+              <Button size="sm" onClick={() => setMode("add")} className="h-7 text-xs">
+                <Plus className="h-3 w-3 mr-1" /> Add Item
+              </Button>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-2">
-          {videos.map((v) => (
-            <div key={v.id} className="relative group">
-              <VideoCard video={v} />
-              <button
-                onClick={(e) => { e.preventDefault(); startEdit(v); }}
-                aria-label={`Edit ${v.title}`}
-                data-testid={`edit-video-${v.id}`}
-                className="absolute top-1.5 left-1.5 p-1 rounded bg-black/50 hover:bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <Edit2 className="h-2.5 w-2.5 text-foreground" />
-              </button>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="h-8 mb-2">
+            {[["videos", "Videos"], ["performers", "Performers"], ["tags", "Tags"], ["collections", "Collections"]].map(([value, label]) => (
+              <TabsTrigger key={value} value={value} className="text-xs py-1">{label}</TabsTrigger>
+            ))}
+          </TabsList>
+
+          <TabsContent value="videos">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-2">
+              {videos.map((v) => (
+                <div key={v.id} className="relative group">
+                  <VideoCard video={v} />
+                  <button
+                    onClick={(e) => { e.preventDefault(); startEdit(v); }}
+                    aria-label={`Edit ${v.title}`}
+                    data-testid={`edit-video-${v.id}`}
+                    className="absolute top-1.5 left-1.5 p-1 rounded bg-black/50 hover:bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <Edit2 className="h-2.5 w-2.5 text-foreground" />
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </TabsContent>
+          <TabsContent value="performers"><ManageItems kind="performer" items={performers} /></TabsContent>
+          <TabsContent value="tags"><ManageItems kind="tag" items={tags} /></TabsContent>
+          <TabsContent value="collections"><ManageItems kind="collection" items={collections} /></TabsContent>
+        </Tabs>
       </div>
     );
   }
