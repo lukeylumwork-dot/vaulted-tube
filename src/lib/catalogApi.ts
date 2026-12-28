@@ -1,5 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
+import { randomPlaceholderColor } from "@/lib/colors";
+import { THUMBNAILS_BUCKET } from "@/lib/thumbnailStorage";
+import { VIDEOS_BUCKET } from "@/lib/videoStorage";
 import { Collection, Performer, Tag, UserPreferences, Video } from "@/types";
+
+const NEW_TAG_CATEGORY = "Category";
 
 export interface CatalogData {
   videos: Video[];
@@ -47,6 +52,27 @@ const mapVideo = (row: VideoRow): Video => ({
   thumbnailStoragePath: row.thumbnail_storage_path ?? undefined,
 });
 
+const mapPerformer = (p: PerformerRow): Performer => ({
+  id: p.id,
+  name: p.name,
+  aliases: p.aliases ?? [],
+  tags: p.tags ?? [],
+  notes: p.notes ?? "",
+  avatarColor: p.avatar_color ?? "hsl(220 40% 22%)",
+  videoCount: 0,
+});
+
+const mapTag = (t: TagRow): Tag => ({ id: t.id, name: t.name, category: t.category, videoCount: 0 });
+
+const mapCollection = (c: CollectionRow): Collection => ({
+  id: c.id,
+  name: c.name,
+  description: c.description ?? "",
+  coverColor: c.cover_color ?? "hsl(220 40% 22%)",
+  videoIds: c.collection_videos?.map((cv) => cv.video_id) ?? [],
+  createdAt: c.created_at.slice(0, 10),
+});
+
 export async function fetchCatalogData(): Promise<CatalogData> {
   const [videosRes, performersRes, tagsRes, collectionsRes, prefsRes] = await Promise.all([
     supabase.from("videos").select("*, video_performers(performer_id), video_tags(tag_id), collection_videos(collection_id)").order("date_added", { ascending: false }),
@@ -59,24 +85,9 @@ export async function fetchCatalogData(): Promise<CatalogData> {
 
   return {
     videos: (videosRes.data as VideoRow[] ?? []).map(mapVideo),
-    performers: (performersRes.data as PerformerRow[] ?? []).map((p) => ({
-      id: p.id,
-      name: p.name,
-      aliases: p.aliases ?? [],
-      tags: p.tags ?? [],
-      notes: p.notes ?? "",
-      avatarColor: p.avatar_color ?? "hsl(220 40% 22%)",
-      videoCount: 0,
-    })),
-    tags: (tagsRes.data as TagRow[] ?? []).map((t) => ({ ...t, videoCount: 0 })),
-    collections: (collectionsRes.data as CollectionRow[] ?? []).map((c) => ({
-      id: c.id,
-      name: c.name,
-      description: c.description ?? "",
-      coverColor: c.cover_color ?? "hsl(220 40% 22%)",
-      videoIds: c.collection_videos?.map((cv) => cv.video_id) ?? [],
-      createdAt: c.created_at,
-    })),
+    performers: (performersRes.data as PerformerRow[] ?? []).map(mapPerformer),
+    tags: (tagsRes.data as TagRow[] ?? []).map(mapTag),
+    collections: (collectionsRes.data as CollectionRow[] ?? []).map(mapCollection),
     userPreferences: prefsRes.data ? {
       displayName: prefsRes.data.display_name,
       defaultSort: prefsRes.data.default_sort,
@@ -137,4 +148,62 @@ export async function upsertVideo(video: Video) {
     const collectionVideosInsertRes = await supabase.from("collection_videos").insert(video.collections.map((collectionId) => ({ video_id: video.id, collection_id: collectionId, owner_id: ownerId })));
     if (collectionVideosInsertRes.error) throw collectionVideosInsertRes.error;
   }
+}
+
+export async function createPerformer(name: string): Promise<Performer> {
+  const ownerId = await requireAuthUserId();
+  const { data, error } = await supabase
+    .from("performers")
+    .insert({ name, avatar_color: randomPlaceholderColor(), owner_id: ownerId })
+    .select()
+    .single();
+  if (error) throw error;
+  return mapPerformer(data as PerformerRow);
+}
+
+export async function createTag(name: string): Promise<Tag> {
+  const ownerId = await requireAuthUserId();
+  const { data, error } = await supabase
+    .from("tags")
+    .insert({ name, category: NEW_TAG_CATEGORY, owner_id: ownerId })
+    .select()
+    .single();
+  if (error) throw error;
+  return mapTag(data as TagRow);
+}
+
+export async function createCollection(name: string): Promise<Collection> {
+  const ownerId = await requireAuthUserId();
+  const { data, error } = await supabase
+    .from("collections")
+    .insert({ name, cover_color: randomPlaceholderColor(), owner_id: ownerId })
+    .select("*, collection_videos(video_id)")
+    .single();
+  if (error) throw error;
+  return mapCollection(data as CollectionRow);
+}
+
+/**
+ * Permanently deletes a video, then its uploaded files. The video is gone even
+ * when filesRemoved is false; that only means a file was left in storage.
+ */
+export async function deleteVideo(video: Video): Promise<{ filesRemoved: boolean }> {
+  await requireAuthUserId();
+
+  // A delete blocked by the database rules returns no rows rather than an error.
+  const { data, error } = await supabase.from("videos").delete().eq("id", video.id).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("This video could not be deleted. It may already be gone.");
+
+  const files = [
+    { bucket: VIDEOS_BUCKET, path: video.videoStoragePath },
+    { bucket: THUMBNAILS_BUCKET, path: video.thumbnailStoragePath },
+  ];
+  let filesRemoved = true;
+  for (const { bucket, path } of files) {
+    if (!path) continue;
+    const { error: fileError } = await supabase.storage.from(bucket).remove([path]);
+    if (fileError) filesRemoved = false;
+  }
+  return { filesRemoved };
 }

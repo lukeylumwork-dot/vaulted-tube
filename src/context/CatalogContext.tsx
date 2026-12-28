@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { Video, Performer, Tag, Collection } from "@/types";
-import { fetchCatalogData, upsertVideo } from "@/lib/catalogApi";
+import { createCollection, createPerformer, createTag, deleteVideo, fetchCatalogData, upsertVideo } from "@/lib/catalogApi";
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
 interface CatalogContextType {
   videos: Video[];
@@ -13,6 +15,10 @@ interface CatalogContextType {
   toggleFavorite: (id: string) => Promise<void>;
   updateVideo: (video: Video) => Promise<void>;
   addVideo: (video: Video) => Promise<void>;
+  removeVideo: (video: Video) => Promise<{ filesRemoved: boolean }>;
+  addPerformer: (name: string) => Promise<Performer>;
+  addTag: (name: string) => Promise<Tag>;
+  addCollection: (name: string) => Promise<Collection>;
 }
 
 const CatalogContext = createContext<CatalogContextType | null>(null);
@@ -61,7 +67,31 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     await upsertVideo(video);
   }, []);
 
-  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, updateVideo, addVideo }}>{children}</CatalogContext.Provider>;
+  const removeVideo = useCallback(async (video: Video) => {
+    const result = await deleteVideo(video);
+    setVideos((prev) => prev.filter((v) => v.id !== video.id));
+    return result;
+  }, []);
+
+  const addPerformer = useCallback(async (name: string) => {
+    const performer = await createPerformer(name);
+    setPerformers((prev) => [...prev, performer].sort(byName));
+    return performer;
+  }, []);
+
+  const addTag = useCallback(async (name: string) => {
+    const tag = await createTag(name);
+    setTags((prev) => [...prev, tag].sort(byName));
+    return tag;
+  }, []);
+
+  const addCollection = useCallback(async (name: string) => {
+    const collection = await createCollection(name);
+    setCollections((prev) => [...prev, collection]);
+    return collection;
+  }, []);
+
+  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, updateVideo, addVideo, removeVideo, addPerformer, addTag, addCollection }}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

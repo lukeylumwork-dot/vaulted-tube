@@ -4,24 +4,25 @@ import { Video } from "@/types";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Plus, Edit2, Save, Upload, X } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Plus, Edit2, Save, Trash2, X } from "lucide-react";
+import PickerField from "@/components/PickerField";
 import VideoCard from "@/components/VideoCard";
 import { useToast } from "@/hooks/use-toast";
+import { randomPlaceholderColor } from "@/lib/colors";
 import { uploadThumbnailForVideo } from "@/lib/thumbnailStorage";
 import { uploadVideoFileForVideo } from "@/lib/videoStorage";
 
-const placeholderColors = [
-  "hsl(199 60% 25%)", "hsl(265 50% 25%)", "hsl(142 50% 20%)",
-  "hsl(38 60% 25%)", "hsl(320 50% 25%)", "hsl(170 50% 22%)",
-];
-
 export default function DashboardPage() {
-  const { videos, performers, tags, collections, loading, error, reload, addVideo, updateVideo } = useCatalog();
+  const { videos, performers, tags, collections, loading, error, reload, addVideo, updateVideo, removeVideo, addPerformer, addTag, addCollection } = useCatalog();
   const { toast } = useToast();
   const [mode, setMode] = useState<"list" | "add" | "edit">("list");
   const [editingVideo, setEditingVideo] = useState<Video | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [form, setForm] = useState({
@@ -71,7 +72,7 @@ export default function DashboardPage() {
       notes: form.notes,
       isFavorite: editingVideo?.isFavorite || false,
       collections: form.collections,
-      thumbnailColor: editingVideo?.thumbnailColor || placeholderColors[Math.floor(Math.random() * placeholderColors.length)],
+      thumbnailColor: editingVideo?.thumbnailColor || randomPlaceholderColor(),
       videoUrl: form.videoUrl.trim() || undefined,
       videoStoragePath: form.videoStoragePath.trim() || undefined,
       thumbnailUrl: form.thumbnailUrl.trim() || undefined,
@@ -97,6 +98,23 @@ export default function DashboardPage() {
   };
 
 
+  const handleDelete = async () => {
+    if (!editingVideo) return;
+    setIsDeleting(true);
+    try {
+      const { filesRemoved } = await removeVideo(editingVideo);
+      toast({
+        title: "Video deleted",
+        description: filesRemoved ? undefined : "Its uploaded file could not be removed from storage.",
+      });
+      resetForm();
+    } catch (deleteError) {
+      const description = deleteError instanceof Error ? deleteError.message : "Unable to delete this video.";
+      toast({ title: "Delete failed", description, variant: "destructive" });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleVideoFileUpload = async (file: File | null) => {
     if (!file) return;
@@ -196,77 +214,9 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div>
-          <label className="text-xs font-medium text-foreground mb-1 block">Performers</label>
-          <div className="flex flex-wrap gap-1.5">
-            {performers.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-label={`Toggle performer ${p.name}`}
-                data-testid={`performer-toggle-${p.id}`}
-                aria-pressed={form.performers.includes(p.id)}
-                onClick={() => toggleArrayItem("performers", p.id)}
-                className="rounded-full"
-              >
-                <Badge
-                  variant={form.performers.includes(p.id) ? "default" : "outline"}
-                  className="cursor-pointer text-[10px] px-2 py-0.5 pointer-events-none"
-                >
-                  {p.name}
-                </Badge>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="text-xs font-medium text-foreground mb-1 block">Tags</label>
-          <div className="flex flex-wrap gap-1.5">
-            {tags.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-label={`Toggle tag ${t.name}`}
-                data-testid={`tag-toggle-${t.id}`}
-                aria-pressed={form.tags.includes(t.id)}
-                onClick={() => toggleArrayItem("tags", t.id)}
-                className="rounded-full"
-              >
-                <Badge
-                  variant={form.tags.includes(t.id) ? "default" : "outline"}
-                  className="cursor-pointer text-[10px] px-2 py-0.5 pointer-events-none"
-                >
-                  {t.name}
-                </Badge>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="text-xs font-medium text-foreground mb-1 block">Collections</label>
-          <div className="flex flex-wrap gap-1.5">
-            {collections.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-label={`Toggle collection ${c.name}`}
-                data-testid={`collection-toggle-${c.id}`}
-                aria-pressed={form.collections.includes(c.id)}
-                onClick={() => toggleArrayItem("collections", c.id)}
-                className="rounded-full"
-              >
-                <Badge
-                  variant={form.collections.includes(c.id) ? "default" : "outline"}
-                  className="cursor-pointer text-[10px] px-2 py-0.5 pointer-events-none"
-                >
-                  {c.name}
-                </Badge>
-              </button>
-            ))}
-          </div>
-        </div>
+        <PickerField label="Performers" kind="performer" items={performers} selected={form.performers} onToggle={(id) => toggleArrayItem("performers", id)} onCreate={addPerformer} />
+        <PickerField label="Tags" kind="tag" items={tags} selected={form.tags} onToggle={(id) => toggleArrayItem("tags", id)} onCreate={addTag} />
+        <PickerField label="Collections" kind="collection" items={collections} selected={form.collections} onToggle={(id) => toggleArrayItem("collections", id)} onCreate={addCollection} />
 
         <div>
           <label className="text-xs font-medium text-foreground mb-1 block">Video</label>
@@ -293,9 +243,33 @@ export default function DashboardPage() {
           <Textarea value={form.notes} onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))} className="bg-secondary text-sm" rows={2} />
         </div>
 
-        <Button onClick={() => void handleSave()} disabled={isSaving || isUploadingVideo || isUploadingThumbnail} className="w-full h-8 text-xs">
+        <Button onClick={() => void handleSave()} disabled={isSaving || isDeleting || isUploadingVideo || isUploadingThumbnail} className="w-full h-8 text-xs">
           <Save className="h-3 w-3 mr-1" /> {isSaving ? "Saving..." : isUploadingVideo ? "Uploading video..." : isUploadingThumbnail ? "Uploading thumbnail..." : mode === "edit" ? "Update" : "Add Item"}
         </Button>
+
+        {editingVideo && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" disabled={isSaving || isDeleting} className="w-full h-8 text-xs text-destructive hover:text-destructive">
+                <Trash2 className="h-3 w-3 mr-1" /> {isDeleting ? "Deleting..." : "Delete video"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete "{editingVideo.title}"?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This permanently deletes the video, its details and any files you uploaded for it. You can't undo this.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => void handleDelete()} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
     </div>
   );
