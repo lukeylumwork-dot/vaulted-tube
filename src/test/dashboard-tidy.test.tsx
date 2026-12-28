@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   renameItem: vi.fn(),
   mergeItems: vi.fn(),
   deleteItem: vi.fn(),
+  countItemVideos: vi.fn(),
 }));
 
 vi.mock("@/lib/catalogApi", () => ({ ...api, formatDuration: (seconds: number) => `${seconds}s` }));
@@ -41,6 +42,13 @@ const openTab = async (tab: string) => {
   fireEvent.mouseDown(await screen.findByRole("tab", { name: new RegExp(`^${tab}`) }));
 };
 
+// The button stays off until the videos have been counted.
+const confirmWith = async (name: string) => {
+  const button = await screen.findByRole("button", { name });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+};
+
 const row = (name: string) => screen.getByRole("listitem", { name });
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const rename = (from: string, to: string) => {
@@ -52,6 +60,7 @@ const rename = (from: string, to: string) => {
 beforeEach(() => {
   Object.values(api).forEach((mock) => mock.mockReset());
   api.fetchCatalogData.mockResolvedValue({ videos, performers, tags, collections, userPreferences: null });
+  api.countItemVideos.mockResolvedValue(2);
 });
 
 describe.each(kinds)("the %s list", (kind, tab) => {
@@ -73,10 +82,10 @@ describe.each(kinds)("the %s list", (kind, tab) => {
     await openTab(tab);
     click("Delete Surf");
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent("2 videos");
+    await waitFor(() => expect(dialog).toHaveTextContent("2 videos"));
     expect(api.deleteItem).not.toHaveBeenCalled();
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await confirmWith("Delete");
     await waitFor(() => expect(screen.queryByRole("listitem", { name: "Surf" })).not.toBeInTheDocument());
     expect(api.deleteItem).toHaveBeenCalledWith(kind, "a");
     expect(within(row("Surfing")).getByText("2 videos")).toBeInTheDocument();
@@ -91,8 +100,8 @@ describe.each(kinds)("the %s list", (kind, tab) => {
     expect(within(dialog).queryByRole("option", { name: "Surf" })).not.toBeInTheDocument();
 
     fireEvent.change(within(dialog).getByLabelText("Merge into"), { target: { value: "b" } });
-    expect(dialog).toHaveTextContent("2 videos");
-    fireEvent.click(confirm);
+    await waitFor(() => expect(dialog).toHaveTextContent("2 videos"));
+    await confirmWith("Merge");
 
     await waitFor(() => expect(within(row("Surfing")).getByText("3 videos")).toBeInTheDocument());
     expect(api.mergeItems).toHaveBeenCalledWith(kind, "a", "b");
@@ -103,11 +112,45 @@ describe.each(kinds)("the %s list", (kind, tab) => {
 it.each([["Performers", "notes"], ["Collections", "description"]])("warns that %s lose their %s when merged or deleted", async (tab, lost) => {
   await openTab(tab);
   click("Delete Surf");
-  expect(await screen.findByRole("alertdialog")).toHaveTextContent(lost);
+  const dialog = await screen.findByRole("alertdialog");
+  await waitFor(() => expect(dialog).toHaveTextContent(lost));
   click("Cancel");
   click("Merge Surf");
   fireEvent.change(await screen.findByLabelText("Merge into"), { target: { value: "b" } });
-  expect(screen.getByRole("alertdialog")).toHaveTextContent(lost);
+  await waitFor(() => expect(screen.getByRole("alertdialog")).toHaveTextContent(lost));
+});
+
+describe("the video count in the warning", () => {
+  it("comes from the database, which may hold more videos than the page loaded", async () => {
+    api.countItemVideos.mockResolvedValue(1250);
+    await openTab("Tags");
+    click("Delete Unused");
+    const dialog = await screen.findByRole("alertdialog");
+    await waitFor(() => expect(dialog).toHaveTextContent("1250 videos"));
+    expect(api.countItemVideos).toHaveBeenCalledWith("tag", "c");
+  });
+
+  it("blocks the delete when the videos can't be counted", async () => {
+    api.countItemVideos.mockRejectedValue(new Error("offline"));
+    await openTab("Tags");
+    click("Delete Unused");
+    const dialog = await screen.findByRole("alertdialog");
+    await waitFor(() => expect(dialog).toHaveTextContent("Could not count"));
+    expect(within(dialog).getByRole("button", { name: "Delete" })).toBeDisabled();
+  });
+});
+
+it("keeps the dialog open until a merge finishes, so nothing can be edited meanwhile", async () => {
+  let finish = () => {};
+  api.mergeItems.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+  await openTab("Tags");
+  click("Merge Surf");
+  fireEvent.change(await screen.findByLabelText("Merge into"), { target: { value: "b" } });
+  await confirmWith("Merge");
+  fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  finish();
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
 });
 
 describe("when something goes wrong", () => {
@@ -136,12 +179,12 @@ describe("when something goes wrong", () => {
     ["rename", api.renameItem, () => rename("Surf", "Big Wave")],
     ["delete", api.deleteItem, async () => {
       click("Delete Surf");
-      fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+      await confirmWith("Delete");
     }],
     ["merge", api.mergeItems, async () => {
       click("Merge Surf");
       fireEvent.change(await screen.findByLabelText("Merge into"), { target: { value: "b" } });
-      click("Merge");
+      await confirmWith("Merge");
     }],
   ] as const)("keeps the list as it was and says why when a %s fails", async (action, mock, act) => {
     // Toasts outlive a test, so each case needs its own message.
@@ -157,7 +200,7 @@ describe("when something goes wrong", () => {
     await openTab("Tags");
     click("Merge Surf");
     fireEvent.change(await screen.findByLabelText("Merge into"), { target: { value: "b" } });
-    click("Merge");
+    await confirmWith("Merge");
     await waitFor(() => expect(screen.queryByRole("listitem", { name: "Surf" })).not.toBeInTheDocument());
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: /^Videos/ }));

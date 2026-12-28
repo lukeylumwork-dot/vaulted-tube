@@ -189,6 +189,18 @@ const ITEM_TABLES = {
   collection: { table: "collections", links: "collection_videos", column: "collection_id" },
 } as const;
 
+/** Asks the database, because the loaded catalog can hold fewer videos than exist. */
+export async function countItemVideos(kind: ItemKind, id: string) {
+  // The three link tables have the same shape, so one stands in for the types.
+  const { count, error } = await supabase
+    .from(ITEM_TABLES[kind].links as "video_performers")
+    .select("video_id", { count: "exact", head: true })
+    .eq(ITEM_TABLES[kind].column as "performer_id", id);
+  if (error) throw error;
+  if (count === null) throw new Error("Could not count the videos.");
+  return count;
+}
+
 // As with deleteVideo, a change blocked by the database rules returns no rows
 // rather than an error.
 export async function renameItem(kind: ItemKind, id: string, name: string) {
@@ -214,7 +226,6 @@ export async function deleteItem(kind: ItemKind, id: string) {
 export async function mergeItems(kind: ItemKind, sourceId: string, targetId: string) {
   if (sourceId === targetId) throw new Error(`Choose two different ${kind}s to merge.`);
   const ownerId = await requireAuthUserId();
-  // The three link tables have the same shape, so one stands in for the types.
   const links = ITEM_TABLES[kind].links as "video_performers";
   const column = ITEM_TABLES[kind].column as "performer_id";
 

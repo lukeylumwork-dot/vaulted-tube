@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Edit2, Merge, Trash2 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCatalog } from "@/context/CatalogContext";
 import { useToast } from "@/hooks/use-toast";
+import { countItemVideos } from "@/lib/catalogApi";
 import { VIDEO_FIELD, type ItemKind } from "@/types";
 
 interface Item { id: string; name: string }
@@ -28,6 +30,17 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
   const [dialogOpen, setDialogOpen] = useState(false);
   const [targetId, setTargetId] = useState("");
   const [isBusy, setIsBusy] = useState(false);
+
+  // Counted afresh each time a dialog opens, so the warning is never out of date.
+  const { data: dialogCount, isFetching: isCounting, isError: countFailed } = useQuery({
+    queryKey: ["item-video-count", kind, dialog?.item.id],
+    queryFn: () => countItemVideos(kind, dialog?.item.id ?? ""),
+    enabled: dialogOpen,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const isCounted = !isCounting && !countFailed && dialogCount !== undefined;
 
   const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name));
   const target = items.find((item) => item.id === targetId);
@@ -69,24 +82,29 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
     setDialogOpen(true);
   };
 
-  const handleConfirm = () => {
-    if (!dialog) return;
+  // The dialog stays open until the change is saved, so no video can be edited
+  // halfway through a merge.
+  const handleConfirm = async () => {
+    if (!dialog || isBusy) return;
     const { action, item } = dialog;
-    if (action === "delete") void run("delete", () => removeCatalogItem(kind, item.id), `Deleted "${item.name}"`);
-    else if (target) void run("merge", () => mergeCatalogItems(kind, item.id, target.id), `Merged "${item.name}" into "${target.name}"`);
+    if (action === "delete") await run("delete", () => removeCatalogItem(kind, item.id), `Deleted "${item.name}"`);
+    else if (target) await run("merge", () => mergeCatalogItems(kind, item.id, target.id), `Merged "${item.name}" into "${target.name}"`);
+    setDialogOpen(false);
   };
 
   const dialogText = () => {
     if (!dialog) return "";
     const { action, item } = dialog;
-    const count = videoCount(item.id);
     const lost = LOST_DETAILS[kind];
+    if (action === "merge" && !target) return `Choose the ${kind} to keep. "${item.name}" will be folded into it.`;
+    if (countFailed && !isCounting) return `Could not count the videos using "${item.name}". Close this and try again.`;
+    if (!isCounted) return `Counting the videos using "${item.name}"…`;
+    const count = dialogCount;
     if (action === "delete") {
       const effect = count ? `${countLabel(count)} will lose this ${kind}. The videos themselves are kept.` : `No videos use this ${kind}.`;
       return `${effect}${lost && ` This also deletes ${lost}.`} You can't undo this.`;
     }
-    if (!target) return `Choose the ${kind} to keep. "${item.name}" will be folded into it.`;
-    return `${countLabel(count)} will move to "${target.name}". "${item.name}" is then deleted${lost && `, along with ${lost}`}. You can't undo this.`;
+    return `${countLabel(count)} will move to "${target?.name}". "${item.name}" is then deleted${lost && `, along with ${lost}`}. You can't undo this.`;
   };
 
   if (!items.length) return <p className="py-10 text-center text-sm text-muted-foreground">No {kind}s yet.</p>;
@@ -129,7 +147,7 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
         ))}
       </ul>
 
-      <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <AlertDialog open={dialogOpen} onOpenChange={(open) => { if (!isBusy) setDialogOpen(open); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{dialog?.action === "merge" ? `Merge "${dialog.item.name}"` : `Delete "${dialog?.item.name}"?`}</AlertDialogTitle>
@@ -141,6 +159,7 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
               <select
                 id="merge-target"
                 value={targetId}
+                disabled={isBusy}
                 onChange={(e) => setTargetId(e.target.value)}
                 className="w-full h-8 rounded-md border border-input bg-secondary px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -152,9 +171,13 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
             </div>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirm} disabled={dialog?.action === "merge" && !target} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {dialog?.action === "merge" ? "Merge" : "Delete"}
+            <AlertDialogCancel disabled={isBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); void handleConfirm(); }}
+              disabled={isBusy || !isCounted || (dialog?.action === "merge" && !target)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {dialog?.action === "merge" ? (isBusy ? "Merging..." : "Merge") : isBusy ? "Deleting..." : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

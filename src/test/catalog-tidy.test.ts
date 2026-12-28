@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteItem, mergeItems, renameItem } from "@/lib/catalogApi";
+import { countItemVideos, deleteItem, mergeItems, renameItem } from "@/lib/catalogApi";
 
 type Row = Record<string, string>;
 
@@ -20,8 +20,11 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: { getUser: async () => ({ data: { user: { id: "owner" } }, error: null }) },
     from: (table: string) => ({
-      select: () => ({
-        eq: (column: string, value: string) => ({
+      select: (_columns: string, options?: { count?: string; head?: boolean }) => ({
+        eq: (column: string, value: string) => options?.head ? Promise.resolve({
+          count: options.count === "exact" ? db.tables[table].filter((row) => row[column] === value).length : null,
+          error: db.blocked.has(`count ${table}`) ? new Error("offline") : null,
+        }) : ({
           order: (sortBy: string) => ({
             range: async (from: number, to: number) => ({
               data: db.tables[table]
@@ -92,6 +95,15 @@ beforeEach(() => {
 });
 
 describe.each(kinds)("tidying a %s", (kind, table, linkTable, column) => {
+  it("counts its videos past the database's page limit", async () => {
+    await expect(countItemVideos(kind, "dupe")).resolves.toBe(5);
+  });
+
+  it("reports a count that failed instead of calling it zero", async () => {
+    db.blocked.add(`count ${linkTable}`);
+    await expect(countItemVideos(kind, "dupe")).rejects.toThrow("offline");
+  });
+
   it("renames only that one", async () => {
     await renameItem(kind, "dupe", "Better");
     expect(db.tables[table].map((row) => row.name)).toEqual(["Better", "Keep", "Other"]);
