@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
-import SignInScreen from "@/components/SignInScreen";
+import SignInScreen, { NewPasswordScreen } from "@/components/SignInScreen";
 import { Button } from "@/components/ui/button";
 import Wordmark from "@/components/art/Wordmark";
 
@@ -26,7 +26,7 @@ function Notice({ message, action, onAction }: { message: string; action?: strin
  * security: the database and storage policies are what keep the data private.
  */
 export default function VaultGate({ children }: { children: React.ReactNode }) {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, isSettingPassword, signOut } = useAuth();
   const { data: isOwner, isPending, isError, refetch } = useQuery({
     queryKey: ["is-vault-owner", user?.id],
     queryFn: fetchIsVaultOwner,
@@ -36,6 +36,7 @@ export default function VaultGate({ children }: { children: React.ReactNode }) {
 
   if (loading) return <Notice message="Checking session…" />;
   if (!user) return <SignInScreen />;
+  if (isSettingPassword) return <NewPasswordScreen email={user.email} />;
   if (isPending) return <Notice message="Checking access…" />;
   if (isError) return <Notice message="Could not check your access." action="Try again" onAction={() => void refetch()} />;
   if (!isOwner) return <Notice message="This vault is private, and this account doesn't have access." action="Logout" onAction={() => void signOut()} />;

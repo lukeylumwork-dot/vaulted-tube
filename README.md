@@ -40,8 +40,9 @@ The frontend reads and writes catalog metadata through `src/lib/catalogApi.ts`.
 Only the owner's account can view, add, change or upload anything. Everyone else, signed in or not, gets nothing back.
 
 - The owner is stored by user id in `private.vault_owner`, which the public API can't read. Row Level Security on every catalog table and on uploaded files checks against it.
-- The app shows a magic-link sign-in screen first, then a "no access" message if the account isn't the owner.
-- **Setting the owner:** sign in once so the account exists, then run this in the SQL editor with that account's user id. Until this is done, nobody has access.
+- The app shows an email and password sign-in screen first, then a "no access" message if the account isn't the owner.
+- **Setting or resetting the password:** enter the account's email on the sign-in screen and press "Set or reset password". The emailed link opens a screen to choose a new one. The site's address must be in the Supabase Auth redirect URLs.
+- **Setting the owner:** the app has no sign-up, so add the account in the Supabase dashboard (Authentication, Users), then run this in the SQL editor with that account's user id. Until this is done, nobody has access.
 
   ```sql
   insert into private.vault_owner (user_id) values ('<user id>');

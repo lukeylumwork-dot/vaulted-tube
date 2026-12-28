@@ -6,7 +6,11 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signInWithMagicLink: (email: string) => Promise<void>;
+  /** True after opening a password link, until the new password is saved. */
+  isSettingPassword: boolean;
+  signInWithPassword: (email: string, password: string) => Promise<void>;
+  sendPasswordLink: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -15,6 +19,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isSettingPassword, setIsSettingPassword] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -29,7 +34,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     void initialize();
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === "PASSWORD_RECOVERY") setIsSettingPassword(true);
+      if (event === "USER_UPDATED" || event === "SIGNED_OUT") setIsSettingPassword(false);
       setSession(nextSession);
       setLoading(false);
     });
@@ -44,18 +51,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user: session?.user ?? null,
     session,
     loading,
-    signInWithMagicLink: async (email: string) => {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: window.location.origin },
-      });
+    isSettingPassword,
+    signInWithPassword: async (email: string, password: string) => {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    },
+    sendPasswordLink: async (email: string) => {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      if (error) throw error;
+    },
+    updatePassword: async (password: string) => {
+      const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
     },
     signOut: async () => {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
     },
-  }), [loading, session]);
+  }), [isSettingPassword, loading, session]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
