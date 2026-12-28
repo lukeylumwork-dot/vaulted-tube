@@ -6,10 +6,10 @@ import { useCatalog } from "@/context/CatalogContext";
 import { useThumbnailSrc } from "@/hooks/useSignedMedia";
 
 export default function VideoCard({ video }: { video: Video }) {
-  const { toggleFavorite } = useCatalog();
+  const { tags, toggleFavorite } = useCatalog();
 
-  // Derive a subtle tag from the video's first tag
-  const primaryTag = video.tags[0] || null;
+  // Subtle label from the video's first tag
+  const primaryTag = tags.find((t) => t.id === video.tags[0])?.name;
 
   const thumbnailSrc = useThumbnailSrc(video);
 
