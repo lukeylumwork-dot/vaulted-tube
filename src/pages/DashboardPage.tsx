@@ -215,7 +215,7 @@ export default function DashboardPage() {
 
   if (mode === "list") {
     if (loading) return <div className="py-20 text-center text-muted-foreground">Loading catalog…</div>;
-  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-primary text-sm hover:underline" onClick={() => reload()}>Try again</button></div>;
+  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
 
   return (
       <div className="animate-fade-in">
@@ -234,9 +234,9 @@ export default function DashboardPage() {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="mb-3 h-auto w-full justify-start gap-1 rounded-none border-b-2 border-foreground bg-transparent p-0 text-foreground">
+          <TabsList className="mb-3 h-auto w-full justify-start gap-1 rounded-none border-b-2 border-primary bg-transparent p-0 text-foreground">
             {[["videos", "Videos"], ["performers", "Performers"], ["tags", "Tags"], ["collections", "Collections"]].map(([value, label]) => (
-              <TabsTrigger key={value} value={value} className="rounded-b-none rounded-t-md px-1.5 py-2 text-sm font-bold data-[state=active]:bg-foreground data-[state=active]:text-white data-[state=active]:shadow-none min-[360px]:px-2.5 sm:px-4">{label}</TabsTrigger>
+              <TabsTrigger key={value} value={value} className="rounded-b-none rounded-t-md px-1.5 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none min-[360px]:px-2.5 sm:px-4">{label}</TabsTrigger>
             ))}
           </TabsList>
 
@@ -276,7 +276,7 @@ export default function DashboardPage() {
         <Button variant="ghost" size="sm" aria-label="Close" onClick={resetForm}><X className="h-4 w-4" /></Button>
       </div>
 
-      <div className="space-y-5 rounded-lg bg-white p-4 sm:p-6">
+      <div className="space-y-5 rounded-lg bg-card p-4 sm:p-6">
         <div>
           <label className="text-sm font-bold text-foreground mb-1 block">Title *</label>
           <Input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} className="bg-secondary h-10" />

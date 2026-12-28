@@ -65,7 +65,7 @@ export default function CategoryRow({ title, videos, viewAllLink, variant = "def
         </div>
         <div className="flex items-center gap-1">
           {viewAllLink && (
-            <a href={viewAllLink} className="text-sm font-bold text-primary hover:underline mr-1">
+            <a href={viewAllLink} className="text-sm font-bold text-link underline underline-offset-2 hover:no-underline mr-1">
               View all
             </a>
           )}

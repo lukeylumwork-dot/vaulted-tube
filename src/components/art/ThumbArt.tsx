@@ -1,13 +1,16 @@
 import { useId } from "react";
 import Palm from "@/components/art/Palm";
-import { artSeed, INK } from "@/lib/artSeed";
+import { artSeed } from "@/lib/artSeed";
+
+// Navy rather than black, so the artwork keeps its edge on the black page
+const NAVY = "#0B1530";
 
 const PALETTES = [
-  { sky: "#FF8F45", sun: "#FFD026", mid: "#B80D29", dark: INK },
-  { sky: "#FF8FB0", sun: "#FFF0B8", mid: "#7B4A8C", dark: INK },
-  { sky: "#5CC3E0", sun: "#FFD026", mid: "#FFFFFF", dark: "#0F4C81" },
-  { sky: "#FFD026", sun: "#F4691E", mid: "#0E8C9C", dark: INK },
-  { sky: "#8FD9C4", sun: "#FF7566", mid: "#FFF0B8", dark: "#00594A" },
+  { sky: "#FFE600", sun: "#FF5C4D", mid: "#009DFF", dark: NAVY },
+  { sky: "#0A4FA3", sun: "#FFE600", mid: "#4DB8FF", dark: NAVY },
+  { sky: "#009DFF", sun: "#FFE600", mid: "#FFFFFF", dark: "#04204A" },
+  { sky: "#04204A", sun: "#FFF6A8", mid: "#4DB8FF", dark: NAVY },
+  { sky: "#9FD8FF", sun: "#FFE600", mid: "#0A4FA3", dark: NAVY },
 ];
 
 /** Printed-poster artwork for videos that have no thumbnail. */

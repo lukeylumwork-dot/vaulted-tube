@@ -6,7 +6,7 @@ export default function CollectionsPage() {
   const { videos, performers, tags, collections, loading, error, reload } = useCatalog();
 
   if (loading) return <div className="py-20 text-center text-muted-foreground">Loading catalog…</div>;
-  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-primary text-sm hover:underline" onClick={() => reload()}>Try again</button></div>;
+  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
 
   return (
     <div className="animate-fade-in">
@@ -18,12 +18,12 @@ export default function CollectionsPage() {
             <Link
               key={col.id}
               to={`/collection/${col.id}`}
-              className="rounded-lg p-5 bg-card transition-shadow hover:shadow-md"
+              className="rounded-lg p-5 bg-card transition-colors hover:bg-secondary"
             >
               <div className="flex items-center gap-3 mb-3">
                 <DiscArt className="relative h-16 shrink-0" />
                 <div>
-                  <h3 className="font-marker text-2xl leading-tight text-foreground">{col.name}</h3>
+                  <h3 className="font-display text-2xl leading-tight text-foreground">{col.name}</h3>
                   <p className="text-xs text-muted-foreground">{liveCount} items • Created {col.createdAt}</p>
                 </div>
               </div>

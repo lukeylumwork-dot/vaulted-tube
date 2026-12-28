@@ -23,7 +23,7 @@ export default function PerformerProfilePage() {
       </Link>
 
       <div className="flex items-center gap-5 mb-8">
-        <DeckArt id={performer.id} name={performer.name} className="h-52 w-auto shrink-0 drop-shadow-[0_2px_2px_rgb(20_32_61/0.35)]" />
+        <DeckArt id={performer.id} name={performer.name} className="h-52 w-auto shrink-0" />
         <div>
           <h1 className="font-display text-4xl leading-tight text-foreground">{performer.name}</h1>
           {performer.aliases.length > 0 && (
@@ -32,14 +32,14 @@ export default function PerformerProfilePage() {
           <p className="text-sm text-muted-foreground mt-1">{performerVideos.length} items</p>
           <div className="flex gap-2 mt-2">
             {performer.tags.map((t) => (
-              <Badge key={t} variant="secondary" className="bg-white text-sm">{t}</Badge>
+              <Badge key={t} variant="secondary" className="text-sm">{t}</Badge>
             ))}
           </div>
         </div>
       </div>
 
       {performer.notes && (
-        <p className="max-w-prose text-foreground bg-white rounded-md p-3 mb-6">{performer.notes}</p>
+        <p className="max-w-prose text-foreground bg-card rounded-md p-3 mb-6">{performer.notes}</p>
       )}
 
       <h2 className="font-display text-2xl leading-none text-foreground mb-4">Catalog Items</h2>

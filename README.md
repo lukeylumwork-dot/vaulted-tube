@@ -71,9 +71,11 @@ Two private Supabase Storage buckets are created by migrations. Only the owner c
 
 ## Look and feel
 
-The theme is a San Diego skate shop in 2001: pool-blue background, white die-cut stickers, cherry red and sun yellow.
+One theme: a black page, white text, neon yellow (`#ffe600`) for the logo, buttons and the selected tab, and electric blue (`#4db8ff`) for links and focus rings.
 
 - Colours are CSS variables in `src/index.css`. Tailwind reads them in `tailwind.config.ts`.
-- Each kind of item has its own object: videos are stickers, performers are skateboard decks, collections are burned CDs, tags are bumper stickers.
+- Text on yellow, blue or red is always black. White text on them is too faint to read.
+- The logo is `src/components/art/Wordmark.tsx`. Use flat yellow in bars and small places. Use `lit` (yellow neon inside blue) only on black and at 240px or wider, such as the sign-in screen. The browser tab icon is the V mark, in `public/favicon.svg` and `public/favicon.ico`.
+- Each kind of item has its own object: videos are printed posters, performers are skateboard decks, collections are burned CDs, tags are coloured labels.
 - All artwork is original SVG in `src/components/art/`. The graphic an item gets is picked from its id (`src/lib/artSeed.ts`), so it never changes.
-- Fonts are self-hosted in `src/assets/fonts/` with their licences: Knewave (headings), Overpass (text, based on US freeway signs), Permanent Marker (CD labels).
+- Fonts are self-hosted in `src/assets/fonts/` with their licence: Barlow Condensed (headings) and Barlow (text).

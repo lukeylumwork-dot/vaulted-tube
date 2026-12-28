@@ -14,7 +14,7 @@ export default function PerformerCard({ performer }: { performer: Performer }) {
         <DeckArt
           id={performer.id}
           name={performer.name}
-          className="h-60 w-auto drop-shadow-[0_2px_2px_rgb(20_32_61/0.35)] transition-transform duration-200 ease-out group-hover:-translate-y-1"
+          className="h-60 w-auto transition-transform duration-200 ease-out group-hover:-translate-y-1"
         />
         <button
           onClick={(e) => {
@@ -24,7 +24,7 @@ export default function PerformerCard({ performer }: { performer: Performer }) {
           }}
           aria-label={`Favorite ${performer.name}`}
           aria-pressed={isFav}
-          className={`absolute top-1 -right-3 p-1.5 rounded-full bg-white shadow-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
+          className={`absolute top-1 -right-3 p-1.5 rounded-full bg-background/80 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
             isFav ? "" : "opacity-0"
           }`}
         >

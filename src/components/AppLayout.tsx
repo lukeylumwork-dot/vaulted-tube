@@ -47,10 +47,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen overflow-x-clip bg-background">
       {/* Top Bar */}
-      <header className="sticky top-0 z-50 h-[var(--header-h)] bg-white">
+      <header className="sticky top-0 z-50 h-[var(--header-h)] bg-background">
         <div className="flex h-[calc(100%-8px)] flex-wrap items-center gap-x-3 px-3 sm:px-4 lg:flex-nowrap lg:gap-x-5">
           <Link to="/" className="shrink-0">
-            <Wordmark className="h-7 w-auto lg:h-8" />
+            <Wordmark className="h-6 w-auto lg:h-7" />
           </Link>
 
           <form onSubmit={handleSearch} className="min-w-0 flex-1 lg:max-w-md">
@@ -66,7 +66,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           </form>
 
-          <Button variant="outline" size="sm" className="shrink-0 bg-white lg:order-last" onClick={() => void handleLogout()} disabled={authBusy}>
+          <Button variant="outline" size="sm" className="shrink-0 lg:order-last" onClick={() => void handleLogout()} disabled={authBusy}>
             Logout
           </Button>
           <nav className="flex w-full items-center justify-between gap-1 lg:ml-auto lg:w-auto">

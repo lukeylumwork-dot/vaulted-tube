@@ -12,9 +12,9 @@ export default function CategoryCard({ tag, featured = false }: CategoryCardProp
   const { base, text, pop } = stickerColors(tag.id);
 
   return (
-    <Link to={`/tag/${tag.id}`} className="group block rounded-lg">
+    <Link to={`/tag/${tag.id}`} className="group block rounded-sm">
       <div
-        className={`sticker relative flex flex-col justify-end overflow-hidden rounded-lg p-3 transition-transform duration-200 ease-out group-hover:-rotate-2 ${
+        className={`relative flex flex-col justify-end overflow-hidden rounded-sm p-3 ring-foreground ring-offset-2 ring-offset-background transition-shadow duration-200 ease-out group-hover:ring-2 ${
           featured ? "aspect-[16/9]" : "aspect-[3/2]"
         }`}
         style={{ backgroundColor: base, color: text }}

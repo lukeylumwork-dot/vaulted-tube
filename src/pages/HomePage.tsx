@@ -103,7 +103,7 @@ export default function HomePage() {
   }
 
   if (error) {
-    return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-primary text-sm hover:underline" onClick={() => reload()}>Try again</button></div>;
+    return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
   }
 
   if (!videos.length) {
@@ -123,8 +123,8 @@ export default function HomePage() {
                 onClick={() => scrollToSection(s.id)}
                 className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-bold transition-colors ${
                   activeSection === s.id
-                    ? "bg-foreground text-white"
-                    : "text-foreground hover:bg-white/70"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground hover:bg-secondary"
                 }`}
               >
                 {s.label}
@@ -195,7 +195,7 @@ export default function HomePage() {
                     </>
                   )}
                 </div>
-                <Link to="/performers" className="text-sm font-bold text-primary hover:underline">View all</Link>
+                <Link to="/performers" className="text-sm font-bold text-link underline underline-offset-2 hover:no-underline">View all</Link>
               </div>
             </div>
             <div className="flex gap-4 overflow-x-auto pt-2 pb-1" style={{ scrollbarWidth: "none" }}>
@@ -220,7 +220,7 @@ export default function HomePage() {
                   {collections.length}
                 </span>
               </div>
-              <Link to="/collections" className="text-sm font-bold text-primary hover:underline">View all</Link>
+              <Link to="/collections" className="text-sm font-bold text-link underline underline-offset-2 hover:no-underline">View all</Link>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
               {collections.map((col, idx) => (
