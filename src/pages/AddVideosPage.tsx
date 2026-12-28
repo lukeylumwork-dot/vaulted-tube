@@ -26,7 +26,7 @@ function UploadRow({ item, onRetry }: { item: UploadItem; onRetry: () => void })
   const length = duration ? formatDuration(duration) : duration === null ? "length unknown" : null;
 
   return (
-    <li className="sticker rounded-md bg-card px-3 py-2.5" data-testid={`upload-${file.name}`}>
+    <li className="rounded-md bg-card px-3 py-2.5" data-testid={`upload-${file.name}`}>
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold text-foreground">
@@ -69,7 +69,7 @@ export default function AddVideosPage() {
       </Link>
       <h1 className="mb-4 font-display text-3xl leading-none text-foreground">Add several videos</h1>
 
-      <label className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-foreground bg-card px-4 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-secondary">
+      <label className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-input bg-card px-4 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-secondary">
         <Upload className="mb-1 h-7 w-7 text-primary" />
         <span className="text-lg font-bold text-foreground">Choose videos</span>
         <span className="text-sm text-muted-foreground">mp4, webm, ogg or mov, up to {VIDEO_MAX_LABEL} each</span>

@@ -15,9 +15,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Overpass", "Trebuchet MS", "sans-serif"],
-        display: ["Knewave", "Impact", "sans-serif"],
-        marker: ["Permanent Marker", "Comic Sans MS", "cursive"],
+        sans: ["Barlow", "Arial", "sans-serif"],
+        display: ["Barlow Condensed", "Impact", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -54,7 +53,7 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
         star: "hsl(var(--star))",
-        freeway: "hsl(var(--freeway))",
+        link: "hsl(var(--link))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

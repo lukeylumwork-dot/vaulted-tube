@@ -24,7 +24,7 @@ export default function CollectionDetailPage() {
       <div className="flex items-center gap-4 mb-6">
         <DiscArt className="relative h-24 shrink-0" />
         <div>
-          <h1 className="font-marker text-4xl leading-tight text-foreground">{collection.name}</h1>
+          <h1 className="font-display text-4xl leading-tight text-foreground">{collection.name}</h1>
           <p className="text-sm text-muted-foreground">{collection.description}</p>
           <p className="text-xs text-muted-foreground mt-1">{collectionVideos.length} items • Created {collection.createdAt}</p>
         </div>

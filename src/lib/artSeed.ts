@@ -11,17 +11,16 @@ export const artSeed = (id: string) => {
   return (hash ^ (hash >>> 16)) >>> 0;
 };
 
-export const INK = "#14203D";
+export const INK = "#000000";
 
-/** Sticker colours. Every `text` colour is readable on its `base`. */
+/** Tag and deck colours. Every `text` colour is readable on its `base`. */
 const STICKER_COLORS = [
-  { base: "#FFD026", text: INK, pop: "#F4691E" },
-  { base: "#B80D29", text: "#FFFFFF", pop: "#FFD026" },
-  { base: "#1F5FBF", text: "#FFFFFF", pop: "#8FD8F0" },
-  { base: "#FF7FA6", text: INK, pop: "#FFFFFF" },
-  { base: "#00694F", text: "#FFFFFF", pop: "#FFD026" },
-  { base: "#F9812F", text: INK, pop: "#FFE9A8" },
-  { base: "#14203D", text: "#FFFFFF", pop: "#FF7FA6" },
+  { base: "#FFE600", text: INK, pop: "#009DFF" },
+  { base: "#009DFF", text: INK, pop: "#FFFFFF" },
+  { base: "#0A4FA3", text: "#FFFFFF", pop: INK },
+  { base: "#FF5C4D", text: INK, pop: "#FFE600" },
+  { base: "#9FD8FF", text: INK, pop: "#FFE600" },
+  { base: "#FFFFFF", text: INK, pop: "#009DFF" },
 ];
 
 export const stickerColors = (id: string) => STICKER_COLORS[artSeed(id) % STICKER_COLORS.length];

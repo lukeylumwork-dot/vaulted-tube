@@ -4,7 +4,7 @@ export default function StarRating({ rating, starClass = "h-3 w-3" }: { rating: 
   return (
     <span role="img" aria-label={`Rated ${rating} out of 5`} className="inline-flex items-center gap-px">
       {Array.from({ length: 5 }).map((_, i) => (
-        <Star key={i} className={`${starClass} ${i < rating ? "fill-star text-foreground" : "fill-white/60 text-foreground/40"}`} strokeWidth={1.75} />
+        <Star key={i} className={`${starClass} ${i < rating ? "fill-star text-star" : "text-muted-foreground"}`} strokeWidth={1.75} />
       ))}
     </span>
   );

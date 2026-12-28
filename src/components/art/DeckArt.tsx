@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { artSeed, stickerColors } from "@/lib/artSeed";
+import { artSeed, INK, stickerColors } from "@/lib/artSeed";
 
 const point = (radius: number, degrees: number) => {
   const a = ((degrees - 90) * Math.PI) / 180;
@@ -42,7 +42,7 @@ export default function DeckArt({ id, name, className = "" }: { id: string; name
         )}
         {graphic === 2 && <circle cx="40" cy="150" r="30" fill={base} />}
         <text x="40" y="170" textAnchor="middle" fontSize="58" fill={text} className="font-display">{name.charAt(0)}</text>
-        {BOLTS.map(({ x, y }) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.6" fill="#fff" stroke="#14203D" strokeWidth="1.2" />)}
+        {BOLTS.map(({ x, y }) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.6" fill="#fff" stroke={INK} strokeWidth="1.2" />)}
       </g>
       <rect width="80" height="300" rx="39" fill="none" stroke="#fff" strokeWidth="3" />
     </svg>

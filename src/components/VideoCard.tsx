@@ -16,8 +16,8 @@ export default function VideoCard({ video }: { video: Video }) {
   const thumbnailSrc = useThumbnailSrc(video);
 
   return (
-    <Link to={`/video/${video.id}`} className="group block rounded-md">
-      <div className="sticker relative aspect-video overflow-hidden rounded-md bg-white transition-transform duration-200 ease-out group-hover:-rotate-1">
+    <Link to={`/video/${video.id}`} className="group block rounded-sm">
+      <div className="relative aspect-video overflow-hidden rounded-sm bg-card ring-primary transition-shadow duration-200 ease-out group-hover:ring-2">
         <Thumbnail videoId={video.id} src={thumbnailSrc} />
 
         <button
@@ -28,14 +28,14 @@ export default function VideoCard({ video }: { video: Video }) {
           }}
           aria-label={`Favorite ${video.title}`}
           aria-pressed={video.isFavorite}
-          className={`absolute top-1 right-1 p-1.5 rounded-full bg-white transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
+          className={`absolute top-1 right-1 p-1.5 rounded-full bg-background/80 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
             video.isFavorite ? "" : "opacity-0"
           }`}
         >
           <Heart className={`h-3.5 w-3.5 ${video.isFavorite ? "fill-primary text-primary" : "text-foreground"}`} />
         </button>
 
-        <span className="absolute bottom-1 left-1 whitespace-nowrap rounded-sm bg-foreground px-1.5 pt-0.5 text-xs font-bold leading-4 text-white tabular-nums">
+        <span className="absolute bottom-1 left-1 whitespace-nowrap rounded-sm bg-background/80 px-1.5 py-px text-xs font-bold leading-4 text-foreground tabular-nums">
           {formatDuration(video.duration)}
         </span>
       </div>

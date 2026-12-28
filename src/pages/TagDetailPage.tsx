@@ -37,7 +37,7 @@ export default function TagDetailPage() {
 
   return (
     <div className="animate-fade-in">
-      <div className="sticker relative overflow-hidden rounded-xl mb-6" style={{ backgroundColor: base, color: text }}>
+      <div className="relative overflow-hidden rounded-lg mb-6" style={{ backgroundColor: base, color: text }}>
         <div className="halftone absolute inset-y-0 right-0 w-1/2 [mask-image:linear-gradient(to_left,black,transparent)]" style={{ color: pop }} />
 
         {/* Content */}
