@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCatalog } from "@/context/CatalogContext";
 import { Video } from "@/types";
@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { randomPlaceholderColor } from "@/lib/colors";
 import { uploadThumbnailForVideo } from "@/lib/thumbnailStorage";
-import { uploadVideoFileForVideo } from "@/lib/videoStorage";
+import { uploadVideoFileInChunks, VIDEO_ACCEPT, VIDEO_MAX_LABEL, videoRejectionReason } from "@/lib/videoStorage";
 
 const toMinutes = (seconds: number) => String(Math.round(seconds / 6) / 10);
 
@@ -30,14 +30,26 @@ export default function DashboardPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
-  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  /** 0 to 1 while a video file uploads, null otherwise. */
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
+  const isUploadingVideo = videoProgress !== null;
+  const videoUpload = useRef<AbortController | null>(null);
   const [form, setForm] = useState({
     title: "", performers: [] as string[], tags: [] as string[],
     duration: "", rating: "3", notes: "", collections: [] as string[],
     videoUrl: "", videoStoragePath: "", thumbnailUrl: "", thumbnailStoragePath: "",
   });
 
+  // Closing the form or leaving the page stops its upload, so a slow file can't land on another video.
+  const stopVideoUpload = () => {
+    videoUpload.current?.abort();
+    videoUpload.current = null;
+    setVideoProgress(null);
+  };
+  useEffect(() => () => videoUpload.current?.abort(), []);
+
   const resetForm = () => {
+    stopVideoUpload();
     setForm({ title: "", performers: [], tags: [], duration: "", rating: "3", notes: "", collections: [], videoUrl: "", videoStoragePath: "", thumbnailUrl: "", thumbnailStoragePath: "" });
     setEditingVideo(null);
     setMode("list");
@@ -125,19 +137,34 @@ export default function DashboardPage() {
     }
   };
 
-  const handleVideoFileUpload = async (file: File | null) => {
+  const handleVideoFileUpload = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
     if (!file) return;
-    const baseId = editingVideo?.id || crypto.randomUUID();
-    setIsUploadingVideo(true);
+    const upload = new AbortController();
     try {
-      const uploaded = await uploadVideoFileForVideo(baseId, file);
+      const rejected = videoRejectionReason(file);
+      if (rejected) throw new Error(rejected);
+      videoUpload.current = upload;
+      setVideoProgress(0);
+      const uploaded = await uploadVideoFileInChunks(editingVideo?.id || crypto.randomUUID(), file, {
+        state: {},
+        onProgress: (fraction) => { if (!upload.signal.aborted) setVideoProgress(fraction); },
+        signal: upload.signal,
+      });
+      if (upload.signal.aborted) return;
       setForm((prev) => ({ ...prev, videoStoragePath: uploaded.path, videoUrl: "" }));
       toast({ title: "Video uploaded", description: "The hosted file will be used for playback." });
     } catch (error) {
+      if (upload.signal.aborted) return;
+      // Lets the same file be chosen again.
+      input.value = "";
       const description = error instanceof Error ? error.message : "Unable to upload video.";
       toast({ title: "Upload failed", description, variant: "destructive" });
     } finally {
-      setIsUploadingVideo(false);
+      if (videoUpload.current === upload) {
+        videoUpload.current = null;
+        setVideoProgress(null);
+      }
     }
   };
 
@@ -251,8 +278,8 @@ export default function DashboardPage() {
           <label className="text-sm font-bold text-foreground mb-1 block">Video</label>
           <Input value={form.videoUrl} onChange={(e) => setForm((p) => ({ ...p, videoUrl: e.target.value }))} placeholder="External URL (https://example.com/video.mp4) — or upload below" className="bg-secondary h-10" />
           <div className="mt-2">
-            <label className="text-xs text-muted-foreground block mb-1">Upload video file (mp4/webm/ogg/mov, up to 50MB)</label>
-            <Input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" disabled={isUploadingVideo} onChange={(e) => void handleVideoFileUpload(e.target.files?.[0] ?? null)} className="bg-secondary" />
+            <label htmlFor="video-file" className="text-xs text-muted-foreground block mb-1">Upload video file (mp4/webm/ogg/mov, up to {VIDEO_MAX_LABEL})</label>
+            <Input id="video-file" type="file" accept={VIDEO_ACCEPT} disabled={isUploadingVideo} onChange={(e) => void handleVideoFileUpload(e.target)} className="bg-secondary" />
           </div>
           {form.videoStoragePath ? <p className="text-xs text-muted-foreground mt-1">Hosted file: {form.videoStoragePath}{form.videoUrl.trim() ? " (external URL takes precedence)" : ""}</p> : null}
         </div>
@@ -273,7 +300,7 @@ export default function DashboardPage() {
         </div>
 
         <Button onClick={() => void handleSave()} disabled={isSaving || isDeleting || isUploadingVideo || isUploadingThumbnail} className="w-full">
-          <Save className="h-4 w-4" /> {isSaving ? "Saving..." : isUploadingVideo ? "Uploading video..." : isUploadingThumbnail ? "Uploading thumbnail..." : mode === "edit" ? "Update" : "Add Item"}
+          <Save className="h-4 w-4" /> {isSaving ? "Saving..." : isUploadingVideo ? `Uploading video... ${Math.floor(videoProgress * 100)}%` : isUploadingThumbnail ? "Uploading thumbnail..." : mode === "edit" ? "Update" : "Add Item"}
         </Button>
 
         {editingVideo && (

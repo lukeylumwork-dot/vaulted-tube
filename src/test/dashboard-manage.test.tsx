@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Toaster } from "@/components/ui/toaster";
@@ -19,6 +19,12 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/lib/catalogApi", () => ({ ...api, formatDuration: (seconds: number) => `${seconds}s` }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+
+const uploadVideo = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/videoStorage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/videoStorage")>()),
+  uploadVideoFileInChunks: uploadVideo,
+}));
 
 const openEditForm = async () => {
   render(
@@ -41,6 +47,7 @@ const confirmDelete = async () => {
 
 beforeEach(() => {
   Object.values(api).forEach((mock) => mock.mockReset());
+  uploadVideo.mockReset();
   api.fetchCatalogData.mockResolvedValue({ videos, performers, tags, collections, userPreferences: null });
   api.upsertVideo.mockResolvedValue(undefined);
   api.deleteVideo.mockResolvedValue({ filesRemoved: true });
@@ -127,5 +134,56 @@ describe("editing a video's length", () => {
 
   it("saves part minutes when it is changed", async () => {
     expect(await saveWithMinutes("2.5")).toBe(150);
+  });
+});
+
+describe("uploading one video file", () => {
+  const chooseFile = (size: number) => {
+    const file = Object.defineProperty(new File([], "clip.mp4", { type: "video/mp4" }), "size", { value: size });
+    fireEvent.change(screen.getByLabelText(/upload video file/i), { target: { files: [file] } });
+  };
+
+  it("takes a 289MB file, shows progress, and saves the uploaded path", async () => {
+    let finish!: (result: { path: string }) => void;
+    uploadVideo.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    await openEditForm();
+    chooseFile(289 * 1024 * 1024);
+
+    act(() => uploadVideo.mock.calls[0][2].onProgress(0.426));
+    expect(screen.getByRole("button", { name: "Uploading video... 42%" })).toBeDisabled();
+
+    await act(async () => finish({ path: "owner/v2-1.mp4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(api.upsertVideo).toHaveBeenCalledWith(expect.objectContaining({ videoStoragePath: "owner/v2-1.mp4" })));
+  });
+
+  it("refuses a file over the limit without uploading it", async () => {
+    await openEditForm();
+    chooseFile(1024 * 1024 * 1024 + 1);
+    expect(await screen.findByText("This file is over the 1GB limit.")).toBeInTheDocument();
+    expect(uploadVideo).not.toHaveBeenCalled();
+  });
+
+  it("lets the owner try again after a failure", async () => {
+    uploadVideo.mockRejectedValue(new Error("The connection dropped."));
+    await openEditForm();
+    chooseFile(10);
+    expect(await screen.findByText("The connection dropped.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/upload video file/i)).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Update" })).toBeEnabled();
+  });
+
+  it("stops the upload when the form is closed, so it can't land on another video", async () => {
+    let finish!: (result: { path: string }) => void;
+    uploadVideo.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    await openEditForm();
+    chooseFile(10);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(uploadVideo.mock.calls[0][2].signal.aborted).toBe(true);
+
+    fireEvent.click(await screen.findByTestId("edit-video-v3"));
+    await act(async () => finish({ path: "owner/v2-1.mp4" }));
+    expect(screen.queryByText(/owner\/v2-1\.mp4/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Update" })).toBeEnabled();
   });
 });

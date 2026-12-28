@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useCatalog } from "@/context/CatalogContext";
 import { randomPlaceholderColor } from "@/lib/colors";
 import { readVideoDuration, titleFromFileName } from "@/lib/videoFileInfo";
-import { UploadProgressState, uploadVideoFileInChunks, videoContentType, VIDEO_MAX_BYTES, VIDEO_MAX_LABEL } from "@/lib/videoStorage";
+import { UploadProgressState, uploadVideoFileInChunks, videoRejectionReason } from "@/lib/videoStorage";
 
 /** "rejected" files break a storage limit, so retrying them can't help. */
 export type UploadStatus = "waiting" | "uploading" | "saving" | "added" | "failed" | "rejected";
@@ -31,13 +31,6 @@ interface UploadQueueContextType {
 }
 
 const UploadQueueContext = createContext<UploadQueueContextType | null>(null);
-
-const rejectionReason = (file: File) => {
-  if (!videoContentType(file)) return "This file type isn't supported. Use mp4, webm, ogg or mov.";
-  if (file.size > VIDEO_MAX_BYTES) return `This file is over the ${VIDEO_MAX_LABEL} limit.`;
-  if (file.size === 0) return "This file is empty.";
-  return undefined;
-};
 
 const isSameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 
@@ -120,7 +113,7 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
       const added = [...current];
       for (const file of files) {
         if (added.some((item) => isSameFile(item.file, file))) continue;
-        const error = rejectionReason(file);
+        const error = videoRejectionReason(file);
         added.push({
           id: crypto.randomUUID(),
           file,
