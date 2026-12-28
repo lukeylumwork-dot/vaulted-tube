@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CatalogProvider } from "@/context/CatalogContext";
+import { UploadQueueProvider } from "@/context/UploadQueueContext";
 import { AuthProvider } from "@/context/AuthContext";
 import AppLayout from "@/components/AppLayout";
 import HomePage from "@/pages/HomePage";
@@ -15,6 +16,7 @@ import CollectionsPage from "@/pages/CollectionsPage";
 import CollectionDetailPage from "@/pages/CollectionDetailPage";
 import SearchPage from "@/pages/SearchPage";
 import DashboardPage from "@/pages/DashboardPage";
+import AddVideosPage from "@/pages/AddVideosPage";
 import NotFound from "@/pages/NotFound";
 import VaultGate from "@/components/VaultGate";
 
@@ -28,6 +30,7 @@ const App = () => (
         <AuthProvider>
         <VaultGate>
         <CatalogProvider>
+        <UploadQueueProvider>
           <AppLayout>
             <Routes>
               <Route path="/" element={<HomePage />} />
@@ -40,9 +43,11 @@ const App = () => (
               <Route path="/collection/:id" element={<CollectionDetailPage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/dashboard/upload" element={<AddVideosPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AppLayout>
+        </UploadQueueProvider>
         </CatalogProvider>
         </VaultGate>
         </AuthProvider>

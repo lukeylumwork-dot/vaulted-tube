@@ -63,8 +63,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addVideo = useCallback(async (video: Video) => {
-    setVideos((prev) => [video, ...prev]);
+    // Save first, so a failed save never leaves a video in the list that isn't stored.
     await upsertVideo(video);
+    setVideos((prev) => [video, ...prev.filter((v) => v.id !== video.id)]);
   }, []);
 
   const removeVideo = useCallback(async (video: Video) => {
