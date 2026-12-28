@@ -53,14 +53,14 @@ Only the owner's account can view, add, change or upload anything. Everyone else
 Two private Supabase Storage buckets are created by migrations. Only the owner can read or write them, and files are stored under `<auth.uid>/<video-id>-<timestamp>.<ext>`:
 
 - `thumbnails` (`20260522_thumbnails_storage_foundation.sql`): images up to 5MB (jpeg/png/webp).
-- `videos` (`20260719_videos_storage_foundation.sql`): video files up to 50MB (mp4/webm/ogg/quicktime).
+- `videos` (`20260719_videos_storage_foundation.sql`, limit raised in `20261229_videos_size_limit.sql`): video files up to 1GB (mp4/webm/ogg/quicktime).
 
 ## Playback and hosting
 
 - A video plays on its detail page when it has either an external `video_url` or a hosted `video_storage_path`. The external URL takes precedence when both are set.
 - The Manage dashboard supports both options per item: paste an external URL, or upload a video file (stored in the `videos` bucket via `src/lib/videoStorage.ts`).
 - **Manage → Add several videos** uploads a batch, one file after another. Titles come from the file names and lengths are read from the files. A failed file can be retried on its own and carries on from where it stopped. Uploads continue while you use other pages, but closing or refreshing the tab ends them.
-- The 50MB limit is set in two places that must match: `file_size_limit` on the `videos` bucket, and `VIDEO_MAX_BYTES` in `src/lib/videoStorage.ts`. The project-wide limit in Supabase's Storage Settings must be at least as high.
+- The 1GB limit is set in two places that must match: `file_size_limit` on the `videos` bucket, and `VIDEO_MAX_BYTES` in `src/lib/videoStorage.ts`. The project-wide limit in Supabase's Storage Settings must be at least as high.
 - Thumbnails work the same way (URL or uploaded file); cards and the detail page show the real image when present and fall back to generated gradient art.
 - Uploaded files load through signed links that expire after 6 hours. Anyone holding a link can open that file until it expires.
 - External URLs are only as private as the site that hosts them.

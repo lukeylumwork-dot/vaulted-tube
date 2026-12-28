@@ -133,13 +133,13 @@ describe("adding several videos", () => {
   it("refuses files that are too big or the wrong type without uploading them", async () => {
     await renderPage();
     choose(
-      makeFile("huge.mp4", { size: 50 * 1024 * 1024 + 1 }),
-      makeFile("just-fits.mp4", { size: 50 * 1024 * 1024 }),
+      makeFile("huge.mp4", { size: 1024 * 1024 * 1024 + 1 }),
+      makeFile("just-fits.mp4", { size: 1024 * 1024 * 1024 }),
       makeFile("photo.jpg", { type: "image/jpeg" }),
     );
 
     expect(await screen.findByText("1 of 1 added, 2 can't be added")).toBeInTheDocument();
-    expect(row("huge.mp4").getByText("This file is over the 50MB limit.")).toBeInTheDocument();
+    expect(row("huge.mp4").getByText("This file is over the 1GB limit.")).toBeInTheDocument();
     expect(row("huge.mp4").queryByRole("button")).not.toBeInTheDocument();
     expect(uploadedNames()).toEqual(["just-fits.mp4"]);
 

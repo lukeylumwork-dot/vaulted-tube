@@ -4,8 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 export const VIDEOS_BUCKET = "videos";
 
 /** Must match file_size_limit on the "videos" bucket (see supabase/migrations). */
-export const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
-export const VIDEO_MAX_LABEL = `${VIDEO_MAX_BYTES / 1024 / 1024}MB`;
+export const VIDEO_MAX_BYTES = 1024 * 1024 * 1024;
+export const VIDEO_MAX_LABEL = `${VIDEO_MAX_BYTES / 1024 / 1024 / 1024}GB`;
 
 /** File types the "videos" bucket accepts, by extension. */
 const VIDEO_TYPES: Record<string, string> = {
@@ -25,6 +25,14 @@ export const videoContentType = (file: File) => {
   return file.type ? null : VIDEO_TYPES[ext] ?? null;
 };
 
+/** Why storage would refuse this file, or undefined when it can be uploaded. */
+export const videoRejectionReason = (file: File) => {
+  if (!videoContentType(file)) return "This file type isn't supported. Use mp4, webm, ogg or mov.";
+  if (file.size > VIDEO_MAX_BYTES) return `This file is over the ${VIDEO_MAX_LABEL} limit.`;
+  if (file.size === 0) return "This file is empty.";
+  return undefined;
+};
+
 const ensureAuthenticatedUser = async () => {
   const { data, error } = await supabase.auth.getUser();
   if (error) throw error;
@@ -38,20 +46,6 @@ const buildVideoPath = (userId: string, videoId: string, fileName: string) => {
   const safeExt = (ext || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
   return `${userId}/${videoId}-${Date.now()}.${safeExt || "mp4"}`;
 };
-
-export async function uploadVideoFileForVideo(videoId: string, file: File) {
-  const userId = await ensureAuthenticatedUser();
-  const path = buildVideoPath(userId, videoId, file.name);
-
-  const { error } = await supabase.storage.from(VIDEOS_BUCKET).upload(path, file, {
-    upsert: false,
-    cacheControl: "3600",
-    contentType: file.type || "video/mp4",
-  });
-  if (error) throw error;
-
-  return { path };
-}
 
 // Supabase requires exactly this chunk size for resumable uploads.
 const CHUNK_BYTES = 6 * 1024 * 1024;
