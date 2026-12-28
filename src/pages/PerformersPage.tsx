@@ -104,8 +104,8 @@ export default function PerformersPage() {
     <div className="animate-fade-in space-y-5">
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-lg font-bold text-foreground tracking-tight">Performers</h1>
-        <p className="text-xs text-muted-foreground/50">
+        <h1 className="font-display text-4xl leading-tight text-foreground">Performers</h1>
+        <p className="text-xs text-muted-foreground">
           {filtered.length} of {performersWithCounts.length} performers
         </p>
       </div>
@@ -115,18 +115,18 @@ export default function PerformersPage() {
         <div className="flex items-center gap-2">
           {/* Search */}
           <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search performers…"
-              className="w-full pl-8 pr-8 py-1.5 rounded-md text-[11px] font-medium bg-secondary/50 border border-border/50 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/30 focus:ring-1 focus:ring-primary/10 transition-all"
+              className="w-full pl-8 pr-8 py-1.5 rounded-md text-sm font-medium bg-white border border-input text-foreground placeholder:text-muted-foreground "
             />
             {query && (
               <button
                 onClick={() => setQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -137,7 +137,7 @@ export default function PerformersPage() {
           <div className="relative ml-auto">
             <button
               onClick={() => setSortOpen(!sortOpen)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[10px] font-medium text-muted-foreground/70 hover:text-foreground transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               {sortLabels[sort]}
               <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${sortOpen ? "rotate-180" : ""}`} />
@@ -145,15 +145,15 @@ export default function PerformersPage() {
             {sortOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setSortOpen(false)} />
-                <div className="absolute right-0 top-full mt-1 z-20 min-w-[130px] rounded-md border border-border/60 bg-popover/95 backdrop-blur-xl shadow-xl py-1">
+                <div className="absolute right-0 top-full mt-1 z-20 min-w-[130px] rounded-md border border-border bg-popover shadow-md py-1">
                   {(Object.keys(sortLabels) as SortOption[]).map((key) => (
                     <button
                       key={key}
                       onClick={() => { setSort(key); setSortOpen(false); }}
-                      className={`w-full text-left px-3 py-1.5 text-[11px] transition-colors ${
+                      className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
                         sort === key
-                          ? "text-primary font-medium bg-primary/5"
-                          : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                          ? "bg-accent font-bold text-accent-foreground"
+                          : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                       }`}
                     >
                       {sortLabels[key]}
@@ -171,10 +171,10 @@ export default function PerformersPage() {
             <button
               key={tag}
               onClick={() => toggleTag(tag)}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-all duration-200 ${
+              className={`px-2 py-0.5 rounded-full text-sm font-medium transition-all duration-200 ${
                 selectedTags.includes(tag)
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-secondary/40"
+                  ? "bg-foreground text-white"
+                  : "bg-white text-foreground hover:bg-accent"
               }`}
             >
               {tag}
@@ -183,7 +183,7 @@ export default function PerformersPage() {
           {hasActiveFilters && (
             <button
               onClick={clearAll}
-              className="px-2 py-0.5 rounded-full text-[10px] font-medium text-muted-foreground/40 hover:text-foreground transition-colors flex items-center gap-1"
+              className="px-2 py-0.5 rounded-full text-sm font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
             >
               <X className="h-2.5 w-2.5" />
               Clear
@@ -195,14 +195,14 @@ export default function PerformersPage() {
       {/* Content grid — the star of the page */}
       <FadeInSection delay={80}>
         {filtered.length > 0 ? (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-x-3 gap-y-8 pt-2">
             {filtered.map((p) => (
               <PerformerCard key={p.id} performer={p} />
             ))}
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <p className="text-sm text-muted-foreground/50">No performers found</p>
+            <p className="text-sm text-muted-foreground">No performers found</p>
             <button
               onClick={clearAll}
               className="mt-2 text-xs text-primary hover:underline"

@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
 import SignInScreen from "@/components/SignInScreen";
 import { Button } from "@/components/ui/button";
+import Wordmark from "@/components/art/Wordmark";
 
 const fetchIsVaultOwner = async () => {
   const { data, error } = await supabase.rpc("is_vault_owner");
@@ -13,8 +14,9 @@ const fetchIsVaultOwner = async () => {
 function Notice({ message, action, onAction }: { message: string; action?: string; onAction?: () => void }) {
   return (
     <main className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4 text-center">
-      <p className="text-muted-foreground">{message}</p>
-      {action && <Button variant="outline" size="sm" onClick={onAction}>{action}</Button>}
+      <Wordmark sticker className="w-52 -rotate-3" />
+      <p className="text-foreground">{message}</p>
+      {action && <Button variant="outline" onClick={onAction}>{action}</Button>}
     </main>
   );
 }

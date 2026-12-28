@@ -32,7 +32,7 @@ export default function SearchPage() {
       <div className="flex items-center gap-3 mb-6">
         <Search className="h-6 w-6 text-primary" />
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Search Results</h1>
+          <h1 className="font-display text-4xl leading-tight text-foreground">Search Results</h1>
           <p className="text-sm text-muted-foreground">
             {results.length} result{results.length !== 1 ? "s" : ""} for "{searchParams.get("q")}"
           </p>

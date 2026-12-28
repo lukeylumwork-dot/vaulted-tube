@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Film } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import Boulevard, { Street } from "@/components/art/Boulevard";
+import Wordmark from "@/components/art/Wordmark";
 
 export default function SignInScreen() {
   const { signInWithMagicLink } = useAuth();
@@ -28,13 +29,14 @@ export default function SignInScreen() {
   };
 
   return (
-    <main className="min-h-screen bg-background flex items-center justify-center px-4">
-      <div className="w-full max-w-xs space-y-4 text-center">
-        <Film className="h-8 w-8 text-primary mx-auto" />
-        <div>
-          <h1 className="text-lg font-semibold text-foreground">MediaVault</h1>
-          <p className="text-sm text-muted-foreground">This vault is private. Sign in to continue.</p>
-        </div>
+    <main className="relative min-h-screen overflow-hidden flex flex-col items-center justify-center gap-6 px-4 pb-24">
+      <Boulevard />
+      <Street />
+      <h1 className="relative">
+        <Wordmark sticker className="w-[min(82vw,440px)] -rotate-3 drop-shadow-md" />
+      </h1>
+      <div className="sticker relative w-full max-w-sm space-y-4 rounded-lg bg-white p-5">
+        <p className="text-foreground">This vault is private. Sign in to continue.</p>
         <form onSubmit={handleLogin} className="space-y-2">
           <Input
             value={email}
@@ -43,9 +45,9 @@ export default function SignInScreen() {
             aria-label="Email"
             autoComplete="email"
             type="email"
-            className="bg-secondary border-border"
+            className="h-11 bg-secondary"
           />
-          <Button className="w-full" disabled={busy || !email.trim()} type="submit">Login</Button>
+          <Button className="h-11 w-full text-base" disabled={busy || !email.trim()} type="submit">Login</Button>
         </form>
       </div>
     </main>

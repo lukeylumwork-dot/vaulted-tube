@@ -1,10 +1,12 @@
 import { useParams, Link } from "react-router-dom";
-import { Heart, Star, Clock, Calendar, ArrowLeft, Tag } from "lucide-react";
+import { Heart, Clock, Calendar, ArrowLeft, Tag } from "lucide-react";
 import { useCatalog } from "@/context/CatalogContext";
 import { formatDuration } from "@/lib/catalogApi";
 import { useThumbnailSrc, useVideoSrc } from "@/hooks/useSignedMedia";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import StarRating from "@/components/StarRating";
+import Thumbnail from "@/components/Thumbnail";
 
 export default function VideoDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -26,13 +28,13 @@ export default function VideoDetailPage() {
 
   return (
     <div className="max-w-4xl mx-auto animate-fade-in">
-      <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
+      <Link to="/" className="inline-flex items-center gap-1 text-sm font-bold text-foreground hover:underline mb-4">
         <ArrowLeft className="h-4 w-4" /> Back
       </Link>
 
       {/* Player */}
       {hasVideo && (
-        <div className="mb-8 rounded-lg overflow-hidden bg-black shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+        <div className="sticker mb-6 rounded-lg overflow-hidden bg-black sm:border-8">
           <video
             key={video.id}
             controls
@@ -53,13 +55,11 @@ export default function VideoDetailPage() {
         {!hasVideo && (
           <div>
             <div
-              className="aspect-video rounded-lg flex items-center justify-center overflow-hidden"
-              style={{ backgroundColor: video.thumbnailColor }}
+              className="sticker relative aspect-video rounded-lg flex items-end overflow-hidden bg-white"
             >
-              {posterUrl ? (
-                <img src={posterUrl} alt={video.title} className="w-full h-full object-cover" />
-              ) : (
-                <span className="text-foreground/20 text-sm uppercase tracking-wider">
+              <Thumbnail videoId={video.id} src={posterUrl} alt={video.title} />
+              {!posterUrl && (
+                <span className="relative m-2 rounded-sm bg-foreground px-2 pt-0.5 text-sm font-bold text-white">
                   No media linked
                 </span>
               )}
@@ -70,21 +70,22 @@ export default function VideoDetailPage() {
         {/* Details */}
         <div className="space-y-4">
           <div className="flex items-start justify-between">
-            <h1 className="text-2xl font-bold text-foreground">{video.title}</h1>
+            <h1 className="font-display text-4xl leading-tight text-foreground sm:text-5xl">{video.title}</h1>
             <Button
               variant="ghost"
               size="icon"
+              aria-label={`Favorite ${video.title}`}
+              aria-pressed={video.isFavorite}
+              className="shrink-0 bg-white"
               onClick={() => toggleFavorite(video.id)}
             >
-              <Heart className={`h-5 w-5 ${video.isFavorite ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+              <Heart className={`h-5 w-5 ${video.isFavorite ? "fill-primary text-primary" : "text-foreground"}`} />
             </Button>
           </div>
 
           {/* Rating */}
           <div className="flex items-center gap-1">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Star key={i} className={`h-5 w-5 ${i < video.rating ? "fill-star text-star" : "text-muted-foreground/30"}`} />
-            ))}
+            <StarRating rating={video.rating} starClass="h-6 w-6" />
             <span className="text-sm text-muted-foreground ml-2">{video.rating}/5</span>
           </div>
 
@@ -96,13 +97,13 @@ export default function VideoDetailPage() {
 
           {/* Performers */}
           <div>
-            <h3 className="text-xs font-medium text-muted-foreground uppercase mb-1">Performers</h3>
+            <h3 className="text-sm font-bold text-foreground mb-1.5">Performers</h3>
             <div className="flex flex-wrap gap-2">
               {video.performers.map((pid) => {
                 const p = performers.find((p) => p.id === pid);
                 return p ? (
                   <Link key={pid} to={`/performer/${pid}`}>
-                    <Badge variant="secondary" className="hover:bg-primary/10 hover:text-primary cursor-pointer">{p.name}</Badge>
+                    <Badge variant="secondary" className="border-0 bg-foreground px-3 py-1 text-sm text-white hover:bg-primary cursor-pointer">{p.name}</Badge>
                   </Link>
                 ) : null;
               })}
@@ -111,13 +112,13 @@ export default function VideoDetailPage() {
 
           {/* Tags */}
           <div>
-            <h3 className="text-xs font-medium text-muted-foreground uppercase mb-1">Tags</h3>
+            <h3 className="text-sm font-bold text-foreground mb-1.5">Tags</h3>
             <div className="flex flex-wrap gap-2">
               {video.tags.map((tid) => {
                 const t = tags.find((t) => t.id === tid);
                 return t ? (
                   <Link key={tid} to={`/tag/${tid}`}>
-                    <Badge variant="outline" className="hover:bg-primary/10 hover:text-primary cursor-pointer">
+                    <Badge variant="outline" className="border-0 bg-white px-3 py-1 text-sm hover:bg-accent cursor-pointer">
                       <Tag className="h-3 w-3 mr-1" />{t.name}
                     </Badge>
                   </Link>
@@ -129,8 +130,8 @@ export default function VideoDetailPage() {
           {/* Notes */}
           {video.notes && (
             <div>
-              <h3 className="text-xs font-medium text-muted-foreground uppercase mb-1">Notes</h3>
-              <p className="text-sm text-foreground/80 bg-secondary rounded-md p-3">{video.notes}</p>
+              <h3 className="text-sm font-bold text-foreground mb-1.5">Notes</h3>
+              <p className="max-w-prose text-base text-foreground bg-white rounded-md p-4">{video.notes}</p>
             </div>
           )}
         </div>

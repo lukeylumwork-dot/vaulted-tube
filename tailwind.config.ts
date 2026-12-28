@@ -15,7 +15,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter", "sans-serif"],
+        sans: ["Overpass", "Trebuchet MS", "sans-serif"],
+        display: ["Knewave", "Impact", "sans-serif"],
+        marker: ["Permanent Marker", "Comic Sans MS", "cursive"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -52,8 +54,7 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
         star: "hsl(var(--star))",
-        success: "hsl(var(--success))",
-        warning: "hsl(var(--warning))",
+        freeway: "hsl(var(--freeway))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -87,12 +88,17 @@ export default {
           from: { transform: "translateX(-20px)", opacity: "0" },
           to: { transform: "translateX(0)", opacity: "1" },
         },
+        "sun-rise": {
+          from: { transform: "translateY(190px)" },
+          to: { transform: "translateY(0)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.4s ease-out",
         "slide-in": "slide-in 0.3s ease-out",
+        "sun-rise": "sun-rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both",
       },
     },
   },

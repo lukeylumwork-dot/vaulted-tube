@@ -46,7 +46,7 @@ export default function PickerField({ label, kind, items, selected, onToggle, on
 
   return (
     <div>
-      <label className="text-xs font-medium text-foreground mb-1 block">{label}</label>
+      <label className="text-sm font-bold text-foreground mb-1 block">{label}</label>
       <div className="flex flex-wrap gap-1.5">
         {items.map((item) => (
           <button
@@ -60,7 +60,7 @@ export default function PickerField({ label, kind, items, selected, onToggle, on
           >
             <Badge
               variant={selected.includes(item.id) ? "default" : "outline"}
-              className="cursor-pointer text-[10px] px-2 py-0.5 pointer-events-none"
+              className="cursor-pointer px-3 py-1 text-sm font-semibold pointer-events-none"
             >
               {item.name}
             </Badge>
@@ -80,10 +80,10 @@ export default function PickerField({ label, kind, items, selected, onToggle, on
           placeholder={`New ${kind}`}
           aria-label={`New ${kind} name`}
           disabled={isCreating}
-          className="bg-secondary h-7 text-xs"
+          className="bg-secondary h-9"
         />
-        <Button type="button" variant="outline" size="sm" onClick={() => void handleAdd()} disabled={isCreating || !name.trim()} aria-label={`Add ${kind}`} className="h-7 text-xs shrink-0">
-          <Plus className="h-3 w-3 mr-1" /> {isCreating ? "Adding..." : "Add"}
+        <Button type="button" variant="outline" size="sm" onClick={() => void handleAdd()} disabled={isCreating || !name.trim()} aria-label={`Add ${kind}`} className="shrink-0">
+          <Plus className="h-4 w-4" /> {isCreating ? "Adding..." : "Add"}
         </Button>
       </div>
     </div>

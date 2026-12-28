@@ -2,6 +2,7 @@ import { useParams, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useCatalog } from "@/context/CatalogContext";
 import VideoCard from "@/components/VideoCard";
+import DeckArt from "@/components/art/DeckArt";
 import { Badge } from "@/components/ui/badge";
 
 export default function PerformerProfilePage() {
@@ -22,31 +23,26 @@ export default function PerformerProfilePage() {
       </Link>
 
       <div className="flex items-center gap-5 mb-8">
-        <div
-          className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold text-foreground/80"
-          style={{ backgroundColor: performer.avatarColor }}
-        >
-          {performer.name.charAt(0)}
-        </div>
+        <DeckArt id={performer.id} name={performer.name} className="h-52 w-auto shrink-0 drop-shadow-[0_2px_2px_rgb(20_32_61/0.35)]" />
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{performer.name}</h1>
+          <h1 className="font-display text-4xl leading-tight text-foreground">{performer.name}</h1>
           {performer.aliases.length > 0 && (
             <p className="text-sm text-muted-foreground">aka {performer.aliases.join(", ")}</p>
           )}
           <p className="text-sm text-muted-foreground mt-1">{performerVideos.length} items</p>
           <div className="flex gap-2 mt-2">
             {performer.tags.map((t) => (
-              <Badge key={t} variant="secondary" className="text-xs">{t}</Badge>
+              <Badge key={t} variant="secondary" className="bg-white text-sm">{t}</Badge>
             ))}
           </div>
         </div>
       </div>
 
       {performer.notes && (
-        <p className="text-sm text-foreground/80 bg-secondary rounded-md p-3 mb-6">{performer.notes}</p>
+        <p className="max-w-prose text-foreground bg-white rounded-md p-3 mb-6">{performer.notes}</p>
       )}
 
-      <h2 className="text-lg font-semibold text-foreground mb-4">Catalog Items</h2>
+      <h2 className="font-display text-2xl leading-none text-foreground mb-4">Catalog Items</h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
         {performerVideos.map((v) => (
           <VideoCard key={v.id} video={v} />

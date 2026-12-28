@@ -62,3 +62,12 @@ Two private Supabase Storage buckets are created by migrations. Only the owner c
 - Uploaded files load through signed links that expire after 6 hours. Anyone holding a link can open that file until it expires.
 - External URLs are only as private as the site that hosts them.
 - Seeded starter videos use external CC-BY sample URLs, so playback works before anything is uploaded.
+
+## Look and feel
+
+The theme is a San Diego skate shop in 2001: pool-blue background, white die-cut stickers, cherry red and sun yellow.
+
+- Colours are CSS variables in `src/index.css`. Tailwind reads them in `tailwind.config.ts`.
+- Each kind of item has its own object: videos are stickers, performers are skateboard decks, collections are burned CDs, tags are bumper stickers.
+- All artwork is original SVG in `src/components/art/`. The graphic an item gets is picked from its id (`src/lib/artSeed.ts`), so it never changes.
+- Fonts are self-hosted in `src/assets/fonts/` with their licences: Knewave (headings), Overpass (text, based on US freeway signs), Permanent Marker (CD labels).
