@@ -170,29 +170,29 @@ export default function DashboardPage() {
 
   return (
       <div className="animate-fade-in">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-sm font-semibold text-foreground uppercase tracking-wide">Manage Catalog</h1>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-4">
+          <h1 className="font-display text-3xl leading-none text-foreground">Manage Catalog</h1>
           {tab === "videos" && (
             <div className="flex gap-2">
-              <Button asChild variant="outline" size="sm" className="h-7 text-xs">
-                <Link to="/dashboard/upload"><Files className="h-3 w-3 mr-1" /> Add several videos</Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/dashboard/upload"><Files className="h-4 w-4" /> Add several videos</Link>
               </Button>
-              <Button size="sm" onClick={() => setMode("add")} className="h-7 text-xs">
-                <Plus className="h-3 w-3 mr-1" /> Add Item
+              <Button size="sm" onClick={() => setMode("add")}>
+                <Plus className="h-4 w-4" /> Add Item
               </Button>
             </div>
           )}
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="h-8 mb-2">
+          <TabsList className="mb-3 h-auto w-full justify-start gap-1 rounded-none border-b-2 border-foreground bg-transparent p-0 text-foreground">
             {[["videos", "Videos"], ["performers", "Performers"], ["tags", "Tags"], ["collections", "Collections"]].map(([value, label]) => (
-              <TabsTrigger key={value} value={value} className="text-xs py-1">{label}</TabsTrigger>
+              <TabsTrigger key={value} value={value} className="rounded-b-none rounded-t-md px-1.5 py-2 text-sm font-bold data-[state=active]:bg-foreground data-[state=active]:text-white data-[state=active]:shadow-none min-[360px]:px-2.5 sm:px-4">{label}</TabsTrigger>
             ))}
           </TabsList>
 
           <TabsContent value="videos">
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-x-3 gap-y-4">
               {videos.map((v) => (
                 <div key={v.id} className="relative group">
                   <VideoCard video={v} />
@@ -200,9 +200,9 @@ export default function DashboardPage() {
                     onClick={(e) => { e.preventDefault(); startEdit(v); }}
                     aria-label={`Edit ${v.title}`}
                     data-testid={`edit-video-${v.id}`}
-                    className="absolute top-1.5 left-1.5 p-1 rounded bg-black/50 hover:bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute top-2 left-2 p-1.5 rounded-sm bg-accent opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                   >
-                    <Edit2 className="h-2.5 w-2.5 text-foreground" />
+                    <Edit2 className="h-3.5 w-3.5 text-accent-foreground" />
                   </button>
                 </div>
               ))}
@@ -220,26 +220,26 @@ export default function DashboardPage() {
   return (
     <div className="max-w-2xl mx-auto animate-fade-in">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-sm font-semibold text-foreground uppercase tracking-wide">
+        <h1 className="font-display text-3xl leading-none text-foreground">
           {mode === "edit" ? "Edit Item" : "Add New Item"}
         </h1>
-        <Button variant="ghost" size="sm" onClick={resetForm}><X className="h-3.5 w-3.5" /></Button>
+        <Button variant="ghost" size="sm" aria-label="Close" onClick={resetForm}><X className="h-4 w-4" /></Button>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-5 rounded-lg bg-white p-4 sm:p-6">
         <div>
-          <label className="text-xs font-medium text-foreground mb-1 block">Title *</label>
-          <Input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} className="bg-secondary h-8 text-sm" />
+          <label className="text-sm font-bold text-foreground mb-1 block">Title *</label>
+          <Input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} className="bg-secondary h-10" />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-medium text-foreground mb-1 block">Duration (min)</label>
-            <Input type="number" min="0" step="any" value={form.duration} onChange={(e) => setForm((p) => ({ ...p, duration: e.target.value }))} className="bg-secondary h-8 text-sm" />
+            <label className="text-sm font-bold text-foreground mb-1 block">Duration (min)</label>
+            <Input type="number" min="0" step="any" value={form.duration} onChange={(e) => setForm((p) => ({ ...p, duration: e.target.value }))} className="bg-secondary h-10" />
           </div>
           <div>
-            <label className="text-xs font-medium text-foreground mb-1 block">Rating (1-5)</label>
-            <Input type="number" min="1" max="5" value={form.rating} onChange={(e) => setForm((p) => ({ ...p, rating: e.target.value }))} className="bg-secondary h-8 text-sm" />
+            <label className="text-sm font-bold text-foreground mb-1 block">Rating (1-5)</label>
+            <Input type="number" min="1" max="5" value={form.rating} onChange={(e) => setForm((p) => ({ ...p, rating: e.target.value }))} className="bg-secondary h-10" />
           </div>
         </div>
 
@@ -248,39 +248,39 @@ export default function DashboardPage() {
         <PickerField label="Collections" kind="collection" items={collections} selected={form.collections} onToggle={(id) => toggleArrayItem("collections", id)} onCreate={addCollection} />
 
         <div>
-          <label className="text-xs font-medium text-foreground mb-1 block">Video</label>
-          <Input value={form.videoUrl} onChange={(e) => setForm((p) => ({ ...p, videoUrl: e.target.value }))} placeholder="External URL (https://example.com/video.mp4) — or upload below" className="bg-secondary h-8 text-sm" />
+          <label className="text-sm font-bold text-foreground mb-1 block">Video</label>
+          <Input value={form.videoUrl} onChange={(e) => setForm((p) => ({ ...p, videoUrl: e.target.value }))} placeholder="External URL (https://example.com/video.mp4) — or upload below" className="bg-secondary h-10" />
           <div className="mt-2">
-            <label className="text-[10px] text-muted-foreground block mb-1">Upload video file (mp4/webm/ogg/mov, up to 50MB)</label>
-            <Input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" disabled={isUploadingVideo} onChange={(e) => void handleVideoFileUpload(e.target.files?.[0] ?? null)} className="bg-secondary text-xs" />
+            <label className="text-xs text-muted-foreground block mb-1">Upload video file (mp4/webm/ogg/mov, up to 50MB)</label>
+            <Input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" disabled={isUploadingVideo} onChange={(e) => void handleVideoFileUpload(e.target.files?.[0] ?? null)} className="bg-secondary" />
           </div>
-          {form.videoStoragePath ? <p className="text-[10px] text-muted-foreground mt-1">Hosted file: {form.videoStoragePath}{form.videoUrl.trim() ? " (external URL takes precedence)" : ""}</p> : null}
+          {form.videoStoragePath ? <p className="text-xs text-muted-foreground mt-1">Hosted file: {form.videoStoragePath}{form.videoUrl.trim() ? " (external URL takes precedence)" : ""}</p> : null}
         </div>
 
         <div>
-          <label className="text-xs font-medium text-foreground mb-1 block">Thumbnail URL</label>
-          <Input value={form.thumbnailUrl} onChange={(e) => setForm((p) => ({ ...p, thumbnailUrl: e.target.value }))} placeholder="https://... or upload below" className="bg-secondary h-8 text-sm" />
+          <label className="text-sm font-bold text-foreground mb-1 block">Thumbnail URL</label>
+          <Input value={form.thumbnailUrl} onChange={(e) => setForm((p) => ({ ...p, thumbnailUrl: e.target.value }))} placeholder="https://... or upload below" className="bg-secondary h-10" />
           <div className="mt-2">
-            <label className="text-[10px] text-muted-foreground block mb-1">Upload thumbnail image (jpg/png/webp)</label>
-            <Input type="file" accept="image/png,image/jpeg,image/webp" disabled={isUploadingThumbnail} onChange={(e) => void handleThumbnailUpload(e.target.files?.[0] ?? null)} className="bg-secondary text-xs" />
+            <label className="text-xs text-muted-foreground block mb-1">Upload thumbnail image (jpg/png/webp)</label>
+            <Input type="file" accept="image/png,image/jpeg,image/webp" disabled={isUploadingThumbnail} onChange={(e) => void handleThumbnailUpload(e.target.files?.[0] ?? null)} className="bg-secondary" />
           </div>
-          {form.thumbnailStoragePath ? <p className="text-[10px] text-muted-foreground mt-1">Hosted file: {form.thumbnailStoragePath}{form.thumbnailUrl.trim() ? " (external URL takes precedence)" : ""}</p> : null}
+          {form.thumbnailStoragePath ? <p className="text-xs text-muted-foreground mt-1">Hosted file: {form.thumbnailStoragePath}{form.thumbnailUrl.trim() ? " (external URL takes precedence)" : ""}</p> : null}
         </div>
 
         <div>
-          <label className="text-xs font-medium text-foreground mb-1 block">Notes</label>
-          <Textarea value={form.notes} onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))} className="bg-secondary text-sm" rows={2} />
+          <label className="text-sm font-bold text-foreground mb-1 block">Notes</label>
+          <Textarea value={form.notes} onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))} className="bg-secondary" rows={2} />
         </div>
 
-        <Button onClick={() => void handleSave()} disabled={isSaving || isDeleting || isUploadingVideo || isUploadingThumbnail} className="w-full h-8 text-xs">
-          <Save className="h-3 w-3 mr-1" /> {isSaving ? "Saving..." : isUploadingVideo ? "Uploading video..." : isUploadingThumbnail ? "Uploading thumbnail..." : mode === "edit" ? "Update" : "Add Item"}
+        <Button onClick={() => void handleSave()} disabled={isSaving || isDeleting || isUploadingVideo || isUploadingThumbnail} className="w-full">
+          <Save className="h-4 w-4" /> {isSaving ? "Saving..." : isUploadingVideo ? "Uploading video..." : isUploadingThumbnail ? "Uploading thumbnail..." : mode === "edit" ? "Update" : "Add Item"}
         </Button>
 
         {editingVideo && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline" disabled={isSaving || isDeleting} className="w-full h-8 text-xs text-destructive hover:text-destructive">
-                <Trash2 className="h-3 w-3 mr-1" /> {isDeleting ? "Deleting..." : "Delete video"}
+              <Button variant="outline" disabled={isSaving || isDeleting} className="w-full text-destructive hover:text-destructive">
+                <Trash2 className="h-4 w-4" /> {isDeleting ? "Deleting..." : "Delete video"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>

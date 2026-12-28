@@ -1,7 +1,8 @@
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, FolderOpen } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useCatalog } from "@/context/CatalogContext";
 import VideoCard from "@/components/VideoCard";
+import DiscArt from "@/components/art/DiscArt";
 
 export default function CollectionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,11 +22,9 @@ export default function CollectionDetailPage() {
       </Link>
 
       <div className="flex items-center gap-4 mb-6">
-        <div className="w-14 h-14 rounded-lg flex items-center justify-center" style={{ backgroundColor: collection.coverColor }}>
-          <FolderOpen className="h-6 w-6 text-foreground/60" />
-        </div>
+        <DiscArt className="relative h-24 shrink-0" />
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{collection.name}</h1>
+          <h1 className="font-marker text-4xl leading-tight text-foreground">{collection.name}</h1>
           <p className="text-sm text-muted-foreground">{collection.description}</p>
           <p className="text-xs text-muted-foreground mt-1">{collectionVideos.length} items • Created {collection.createdAt}</p>
         </div>

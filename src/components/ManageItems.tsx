@@ -111,9 +111,9 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
 
   return (
     <>
-      <ul className="max-w-2xl divide-y divide-border rounded-lg border border-border bg-card">
+      <ul className="max-w-2xl divide-y divide-border rounded-lg border-4 border-card bg-card shadow-md">
         {sorted.map((item) => (
-          <li key={item.id} aria-label={item.name} className="flex items-center gap-2 px-3 py-1.5 min-h-10">
+          <li key={item.id} aria-label={item.name} className="flex items-center gap-1 pl-3 pr-1 py-1.5 min-h-12">
             {renaming?.id === item.id ? (
               <form className="flex flex-1 items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); void handleRename(); }}>
                 <Input
@@ -123,23 +123,23 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
                   onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }}
                   aria-label={`New name for ${item.name}`}
                   disabled={isBusy}
-                  className="bg-secondary h-7 text-xs"
+                  className="bg-secondary h-9"
                 />
-                <Button type="submit" size="sm" disabled={isBusy || !newName.trim()} className="h-7 text-xs">Save</Button>
-                <Button type="button" variant="ghost" size="sm" disabled={isBusy} onClick={() => setRenaming(null)} className="h-7 text-xs">Cancel</Button>
+                <Button type="submit" size="sm" disabled={isBusy || !newName.trim()}>Save</Button>
+                <Button type="button" variant="ghost" size="sm" disabled={isBusy} onClick={() => setRenaming(null)}>Cancel</Button>
               </form>
             ) : (
               <>
-                <span className="flex-1 min-w-0 truncate text-sm text-foreground">{item.name}</span>
-                <span className="text-xs text-muted-foreground whitespace-nowrap mr-1">{countLabel(videoCount(item.id))}</span>
-                <Button variant="ghost" size="icon" disabled={isBusy} onClick={() => { setRenaming(item); setNewName(item.name); }} aria-label={`Rename ${item.name}`} title="Rename" className="h-7 w-7">
-                  <Edit2 className="h-3 w-3" />
+                <span className="flex-1 min-w-0 break-words text-sm font-bold leading-tight text-foreground min-[360px]:text-base">{item.name}</span>
+                <span className="text-sm text-muted-foreground whitespace-nowrap mr-1">{countLabel(videoCount(item.id))}</span>
+                <Button variant="ghost" size="icon" disabled={isBusy} onClick={() => { setRenaming(item); setNewName(item.name); }} aria-label={`Rename ${item.name}`} title="Rename" className="h-9 w-9">
+                  <Edit2 className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" disabled={isBusy || items.length < 2} onClick={() => openDialog("merge", item)} aria-label={`Merge ${item.name}`} title="Merge into another" className="h-7 w-7">
-                  <Merge className="h-3 w-3" />
+                <Button variant="ghost" size="icon" disabled={isBusy || items.length < 2} onClick={() => openDialog("merge", item)} aria-label={`Merge ${item.name}`} title="Merge into another" className="h-9 w-9">
+                  <Merge className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" disabled={isBusy} onClick={() => openDialog("delete", item)} aria-label={`Delete ${item.name}`} title="Delete" className="h-7 w-7 text-destructive hover:text-destructive">
-                  <Trash2 className="h-3 w-3" />
+                <Button variant="ghost" size="icon" disabled={isBusy} onClick={() => openDialog("delete", item)} aria-label={`Delete ${item.name}`} title="Delete" className="h-9 w-9 text-destructive hover:text-destructive">
+                  <Trash2 className="h-4 w-4" />
                 </Button>
               </>
             )}
@@ -155,13 +155,13 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
           </AlertDialogHeader>
           {dialog?.action === "merge" && (
             <div>
-              <label htmlFor="merge-target" className="text-xs font-medium text-foreground mb-1 block">Merge into</label>
+              <label htmlFor="merge-target" className="text-sm font-bold text-foreground mb-1 block">Merge into</label>
               <select
                 id="merge-target"
                 value={targetId}
                 disabled={isBusy}
                 onChange={(e) => setTargetId(e.target.value)}
-                className="w-full h-8 rounded-md border border-input bg-secondary px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full h-10 rounded-md border border-input bg-secondary px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="" disabled>Choose a {kind}</option>
                 {sorted.filter((item) => item.id !== dialog.item.id).map((item) => (

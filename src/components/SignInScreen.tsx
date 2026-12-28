@@ -1,53 +1,144 @@
 import { useState } from "react";
-import { Film } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import Boulevard, { Street } from "@/components/art/Boulevard";
+import Wordmark from "@/components/art/Wordmark";
+
+const MIN_PASSWORD_LENGTH = 8;
+
+const errorText = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
+
+function SignInFrame({ message, children }: { message: string; children: React.ReactNode }) {
+  return (
+    <main className="relative min-h-screen overflow-hidden flex flex-col items-center justify-center gap-6 px-4 pb-24">
+      <Boulevard />
+      <Street />
+      <h1 className="relative">
+        <Wordmark sticker className="w-[min(82vw,440px)] -rotate-3 drop-shadow-md" />
+      </h1>
+      <div className="sticker relative w-full max-w-sm space-y-4 rounded-lg bg-white p-5">
+        <p className="text-foreground">{message}</p>
+        {children}
+      </div>
+    </main>
+  );
+}
 
 export default function SignInScreen() {
-  const { signInWithMagicLink } = useAuth();
+  const { signInWithPassword, sendPasswordLink } = useAuth();
   const { toast } = useToast();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  // An expired or used email link comes back with an error in the address.
+  const [linkFailed] = useState(() => new URLSearchParams(window.location.hash.slice(1)).has("error"));
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (!email.trim() || !password) return;
     setBusy(true);
     try {
-      await signInWithMagicLink(email.trim());
-      toast({ title: "Magic link sent", description: "Check your email to finish signing in." });
-      setEmail("");
+      await signInWithPassword(email.trim(), password);
     } catch (error) {
-      const description = error instanceof Error ? error.message : "Unable to send magic link.";
-      toast({ title: "Sign in failed", description, variant: "destructive" });
+      toast({ title: "Sign in failed", description: errorText(error, "Unable to sign in."), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePasswordLink = async () => {
+    if (!email.trim()) {
+      toast({ title: "Enter your email first", description: "Then press \"Set or reset password\" again.", variant: "destructive" });
+      return;
+    }
+    setBusy(true);
+    try {
+      await sendPasswordLink(email.trim());
+      toast({ title: "Check your email", description: "If this email has an account, a link to set your password is on its way." });
+    } catch (error) {
+      toast({ title: "Could not send the link", description: errorText(error, "Unable to send the link."), variant: "destructive" });
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <main className="min-h-screen bg-background flex items-center justify-center px-4">
-      <div className="w-full max-w-xs space-y-4 text-center">
-        <Film className="h-8 w-8 text-primary mx-auto" />
+    <SignInFrame message="This vault is private. Sign in to continue.">
+      {linkFailed && (
+        <p role="alert" className="text-sm font-bold text-destructive">That link has expired or was already used. Ask for a new one below.</p>
+      )}
+      <form onSubmit={handleLogin} className="space-y-3">
         <div>
-          <h1 className="text-lg font-semibold text-foreground">MediaVault</h1>
-          <p className="text-sm text-muted-foreground">This vault is private. Sign in to continue.</p>
-        </div>
-        <form onSubmit={handleLogin} className="space-y-2">
+          <label htmlFor="sign-in-email" className="mb-1 block text-sm font-bold text-foreground">Email</label>
           <Input
+            id="sign-in-email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email for magic link"
-            aria-label="Email"
-            autoComplete="email"
+            autoComplete="username"
             type="email"
-            className="bg-secondary border-border"
+            className="h-11 bg-secondary"
           />
-          <Button className="w-full" disabled={busy || !email.trim()} type="submit">Login</Button>
-        </form>
-      </div>
-    </main>
+        </div>
+        <div>
+          <label htmlFor="sign-in-password" className="mb-1 block text-sm font-bold text-foreground">Password</label>
+          <Input
+            id="sign-in-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            type="password"
+            className="h-11 bg-secondary"
+          />
+        </div>
+        <Button className="h-11 w-full text-base" disabled={busy || !email.trim() || !password} type="submit">Login</Button>
+        <Button className="w-full" variant="ghost" disabled={busy} type="button" onClick={() => void handlePasswordLink()}>Set or reset password</Button>
+      </form>
+    </SignInFrame>
+  );
+}
+
+/** Shown after opening the "set or reset password" link from the email. */
+export function NewPasswordScreen({ email }: { email?: string }) {
+  const { updatePassword } = useAuth();
+  const { toast } = useToast();
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password.length < MIN_PASSWORD_LENGTH) return;
+    setBusy(true);
+    try {
+      await updatePassword(password);
+      toast({ title: "Password saved", description: "Use it with your email next time you sign in." });
+    } catch (error) {
+      toast({ title: "Could not save password", description: errorText(error, "Unable to save your password."), variant: "destructive" });
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SignInFrame message="Choose a password for your vault.">
+      <form onSubmit={handleSave} className="space-y-3">
+        {/* Lets password managers save the new password against the right account. */}
+        <input type="email" name="email" autoComplete="username" value={email ?? ""} readOnly hidden />
+        <div>
+          <label htmlFor="new-password" className="mb-1 block text-sm font-bold text-foreground">New password</label>
+          <Input
+            id="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            aria-describedby="new-password-hint"
+            type="password"
+            className="h-11 bg-secondary"
+          />
+          <p id="new-password-hint" className="mt-1 text-sm text-muted-foreground">At least {MIN_PASSWORD_LENGTH} characters.</p>
+        </div>
+        <Button className="h-11 w-full text-base" disabled={busy || password.length < MIN_PASSWORD_LENGTH} type="submit">Save password</Button>
+      </form>
+    </SignInFrame>
   );
 }

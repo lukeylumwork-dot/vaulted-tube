@@ -40,8 +40,9 @@ The frontend reads and writes catalog metadata through `src/lib/catalogApi.ts`.
 Only the owner's account can view, add, change or upload anything. Everyone else, signed in or not, gets nothing back.
 
 - The owner is stored by user id in `private.vault_owner`, which the public API can't read. Row Level Security on every catalog table and on uploaded files checks against it.
-- The app shows a magic-link sign-in screen first, then a "no access" message if the account isn't the owner.
-- **Setting the owner:** sign in once so the account exists, then run this in the SQL editor with that account's user id. Until this is done, nobody has access.
+- The app shows an email and password sign-in screen first, then a "no access" message if the account isn't the owner.
+- **Setting or resetting the password:** enter the account's email on the sign-in screen and press "Set or reset password". The emailed link opens a screen to choose a new one. The site's address must be in the Supabase Auth redirect URLs.
+- **Setting the owner:** the app has no sign-up, so add the account in the Supabase dashboard (Authentication, Users), then run this in the SQL editor with that account's user id. Until this is done, nobody has access.
 
   ```sql
   insert into private.vault_owner (user_id) values ('<user id>');
@@ -64,3 +65,12 @@ Two private Supabase Storage buckets are created by migrations. Only the owner c
 - Uploaded files load through signed links that expire after 6 hours. Anyone holding a link can open that file until it expires.
 - External URLs are only as private as the site that hosts them.
 - Seeded starter videos use external CC-BY sample URLs, so playback works before anything is uploaded.
+
+## Look and feel
+
+The theme is a San Diego skate shop in 2001: pool-blue background, white die-cut stickers, cherry red and sun yellow.
+
+- Colours are CSS variables in `src/index.css`. Tailwind reads them in `tailwind.config.ts`.
+- Each kind of item has its own object: videos are stickers, performers are skateboard decks, collections are burned CDs, tags are bumper stickers.
+- All artwork is original SVG in `src/components/art/`. The graphic an item gets is picked from its id (`src/lib/artSeed.ts`), so it never changes.
+- Fonts are self-hosted in `src/assets/fonts/` with their licences: Knewave (headings), Overpass (text, based on US freeway signs), Permanent Marker (CD labels).

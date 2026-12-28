@@ -64,27 +64,27 @@ export default function TagsPage() {
     <div className="animate-fade-in space-y-5">
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-lg font-bold text-foreground tracking-tight">Categories</h1>
-        <p className="text-xs text-muted-foreground/60">
+        <h1 className="font-display text-4xl leading-tight text-foreground">Categories</h1>
+        <p className="text-xs text-muted-foreground">
           {filtered.length} of {tagsWithCounts.length} categories
         </p>
       </div>
 
       {/* Search + filters */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+        <div className="relative basis-full sm:max-w-xs sm:flex-1">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search categories…"
-            className="w-full pl-8 pr-8 py-1.5 rounded-md text-[11px] font-medium bg-secondary/50 border border-border/50 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/30 focus:ring-1 focus:ring-primary/10 transition-all"
+            className="w-full pl-8 pr-8 py-1.5 rounded-md text-sm font-medium bg-white border border-input text-foreground placeholder:text-muted-foreground "
           />
           {query && (
             <button
               onClick={() => setQuery("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-foreground"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <X className="h-3 w-3" />
             </button>
@@ -97,10 +97,10 @@ export default function TagsPage() {
             <button
               key={cat}
               onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
-              className={`px-2.5 py-1 rounded-md text-[10px] font-medium whitespace-nowrap transition-all duration-200 border ${
+              className={`px-2.5 py-1 rounded-md text-sm font-medium whitespace-nowrap transition-all duration-200 border ${
                 activeCategory === cat
-                  ? "bg-primary/15 border-primary/25 text-primary"
-                  : "bg-secondary/30 border-border/30 text-muted-foreground hover:text-foreground hover:border-border/60"
+                  ? "bg-foreground border-foreground text-white"
+                  : "bg-white border-white text-foreground hover:border-foreground"
               }`}
             >
               {cat}
@@ -113,10 +113,10 @@ export default function TagsPage() {
       {showFeatured && (
         <FadeInSection>
           <div className="space-y-2">
-            <span className="text-[10px] text-muted-foreground/50 uppercase tracking-wider font-semibold">
+            <span className="block font-display text-2xl leading-none text-foreground">
               Featured
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {featured.map((t) => (
                 <CategoryCard key={t.id} tag={t} featured />
               ))}
@@ -129,19 +129,19 @@ export default function TagsPage() {
       <FadeInSection delay={80}>
         <div className="space-y-2">
           {showFeatured && (
-            <span className="text-[10px] text-muted-foreground/50 uppercase tracking-wider font-semibold">
+            <span className="block font-display text-2xl leading-none text-foreground">
               All Categories
             </span>
           )}
           {filtered.length > 0 ? (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
               {filtered.map((t) => (
                 <CategoryCard key={t.id} tag={t} />
               ))}
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <p className="text-sm text-muted-foreground/60">No categories match your search</p>
+              <p className="text-sm text-muted-foreground">No categories match your search</p>
               <button
                 onClick={() => {
                   setQuery("");
