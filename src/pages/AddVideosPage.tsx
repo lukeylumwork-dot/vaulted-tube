@@ -21,7 +21,7 @@ const statusText = ({ status, progress }: UploadItem) => {
 };
 
 function UploadRow({ item, onRetry }: { item: UploadItem; onRetry: () => void }) {
-  const { file, title, duration, status, progress, error } = item;
+  const { file, title, duration, status, progress, error, thumbnailFailed } = item;
   const isProblem = status === "failed" || status === "rejected";
   const length = duration ? formatDuration(duration) : duration === null ? "length unknown" : null;
 
@@ -49,6 +49,9 @@ function UploadRow({ item, onRetry }: { item: UploadItem; onRetry: () => void })
       </div>
       {(status === "uploading" || status === "saving") && (
         <Progress value={progress * 100} aria-label={`Upload progress for ${title}`} className="mt-2 h-2" />
+      )}
+      {thumbnailFailed && (
+        <p className="mt-1.5 text-sm text-muted-foreground">No thumbnail could be made. You can add one by editing the video in Manage.</p>
       )}
       {error && <p className="mt-1.5 text-sm text-destructive">{error}</p>}
     </li>
@@ -108,7 +111,7 @@ export default function AddVideosPage() {
           <p className="mt-3 text-sm text-muted-foreground">
             {isBusy
               ? "You can use the rest of the site while this runs. Keep this tab open."
-              : added > 0 && "Add performers, tags and ratings by editing each video in Manage."}
+              : added > 0 && "Edit a video in Manage to add performers, tags and a rating, or to choose a different thumbnail."}
           </p>
         </>
       )}

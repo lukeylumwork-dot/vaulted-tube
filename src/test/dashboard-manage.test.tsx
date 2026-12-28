@@ -26,6 +26,13 @@ vi.mock("@/lib/videoStorage", async (importOriginal) => ({
   uploadVideoFileInChunks: uploadVideo,
 }));
 
+const thumbnail = vi.hoisted(() => ({ make: vi.fn(), upload: vi.fn() }));
+vi.mock("@/lib/videoFrames", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/videoFrames")>()),
+  makeThumbnail: thumbnail.make,
+}));
+vi.mock("@/lib/thumbnailStorage", () => ({ THUMBNAILS_BUCKET: "thumbnails", uploadThumbnailForVideo: thumbnail.upload }));
+
 const openEditForm = async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -48,6 +55,8 @@ const confirmDelete = async () => {
 beforeEach(() => {
   Object.values(api).forEach((mock) => mock.mockReset());
   uploadVideo.mockReset();
+  thumbnail.make.mockReset().mockResolvedValue(new File(["x"], "thumbnail.jpg"));
+  thumbnail.upload.mockReset().mockResolvedValue({ path: "owner/v2-1.jpg" });
   api.fetchCatalogData.mockResolvedValue({ videos, performers, tags, collections, userPreferences: null });
   api.upsertVideo.mockResolvedValue(undefined);
   api.deleteVideo.mockResolvedValue({ filesRemoved: true });
@@ -185,5 +194,23 @@ describe("uploading one video file", () => {
     await act(async () => finish({ path: "owner/v2-1.mp4" }));
     expect(screen.queryByText(/owner\/v2-1\.mp4/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Update" })).toBeEnabled();
+  });
+
+  it("makes a thumbnail from the file when the video has none", async () => {
+    uploadVideo.mockResolvedValue({ path: "owner/v2-1.mp4" });
+    await openEditForm();
+    chooseFile(10);
+    expect(await screen.findByText("Hosted file: owner/v2-1.jpg")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(api.upsertVideo).toHaveBeenCalledWith(expect.objectContaining({ thumbnailStoragePath: "owner/v2-1.jpg" })));
+  });
+
+  it("keeps a thumbnail the owner set", async () => {
+    uploadVideo.mockResolvedValue({ path: "owner/v2-1.mp4" });
+    await openEditForm();
+    fireEvent.change(screen.getByPlaceholderText("https://... or upload below"), { target: { value: "https://example.com/mine.jpg" } });
+    chooseFile(10);
+    expect(await screen.findByText("Hosted file: owner/v2-1.mp4")).toBeInTheDocument();
+    expect(thumbnail.make).not.toHaveBeenCalled();
   });
 });

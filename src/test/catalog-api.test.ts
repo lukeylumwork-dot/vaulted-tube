@@ -1,17 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { videos } from "@/data/mockData";
-import { createCollection, createTag, deleteVideo, formatDuration } from "@/lib/catalogApi";
+import { addMissingThumbnail, createCollection, createTag, deleteVideo, formatDuration } from "@/lib/catalogApi";
 
 const getUserMock = vi.fn();
 const deleteResult = vi.fn();
 const insertMock = vi.fn();
 const removeMock = vi.fn();
+const updateResult = vi.fn();
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: { getUser: () => getUserMock() },
     from: (table: string) => ({
       delete: () => ({ eq: (_column: string, id: string) => ({ select: () => deleteResult(table, id) }) }),
+      update: (row: Record<string, unknown>) => ({
+        eq: (_id: string, id: string) => ({ is: (first: string) => ({ is: (second: string) => ({ select: () => updateResult(table, row, id, [first, second]) }) }) }),
+      }),
       insert: (row: Record<string, unknown>) => ({ select: () => ({ single: () => insertMock(table, row) }) }),
     }),
     storage: { from: (bucket: string) => ({ remove: (paths: string[]) => removeMock(bucket, paths) }) },
@@ -21,7 +25,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 const hosted = { ...videos[0], videoStoragePath: "u/v.mp4", thumbnailStoragePath: "u/t.jpg" };
 
 beforeEach(() => {
-  [getUserMock, deleteResult, insertMock, removeMock].forEach((mock) => mock.mockReset());
+  [getUserMock, deleteResult, insertMock, removeMock, updateResult].forEach((mock) => mock.mockReset());
   getUserMock.mockResolvedValue({ data: { user: { id: "owner" } }, error: null });
   deleteResult.mockResolvedValue({ data: [{ id: hosted.id }], error: null });
   removeMock.mockResolvedValue({ error: null });
@@ -49,6 +53,15 @@ describe("deleteVideo", () => {
   it("reports a file that could not be removed", async () => {
     removeMock.mockResolvedValueOnce({ error: new Error("offline") });
     await expect(deleteVideo(hosted)).resolves.toEqual({ filesRemoved: false });
+  });
+});
+
+describe("addMissingThumbnail", () => {
+  it("only fills a video whose thumbnail fields are both empty", async () => {
+    updateResult.mockResolvedValueOnce({ data: [{ id: "v" }], error: null }).mockResolvedValueOnce({ data: [], error: null });
+    await expect(addMissingThumbnail("v", "owner/v.jpg")).resolves.toBe(true);
+    expect(updateResult).toHaveBeenCalledWith("videos", { thumbnail_storage_path: "owner/v.jpg" }, "v", ["thumbnail_url", "thumbnail_storage_path"]);
+    await expect(addMissingThumbnail("v", "owner/v.jpg")).resolves.toBe(false);
   });
 });
 

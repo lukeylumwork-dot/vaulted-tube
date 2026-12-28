@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   upsertVideo: vi.fn(),
   uploadVideoFileInChunks: vi.fn(),
   readVideoDuration: vi.fn(),
+  makeThumbnail: vi.fn(),
+  uploadThumbnailForVideo: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
@@ -27,6 +29,9 @@ vi.mock("@/lib/videoFileInfo", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/videoFileInfo")>()),
   readVideoDuration: mocks.readVideoDuration,
 }));
+
+vi.mock("@/lib/videoFrames", () => ({ makeThumbnail: mocks.makeThumbnail }));
+vi.mock("@/lib/thumbnailStorage", () => ({ THUMBNAILS_BUCKET: "thumbnails", uploadThumbnailForVideo: mocks.uploadThumbnailForVideo }));
 
 type UploadArgs = { state: { path?: string }; onProgress: (fraction: number) => void; signal: AbortSignal };
 
@@ -67,6 +72,8 @@ beforeEach(() => {
   mocks.fetchCatalogData.mockResolvedValue({ videos: [], performers: [], tags: [], collections: [], userPreferences: null });
   mocks.upsertVideo.mockResolvedValue(undefined);
   mocks.readVideoDuration.mockResolvedValue(95);
+  mocks.makeThumbnail.mockResolvedValue(new File(["x"], "thumbnail.jpg"));
+  mocks.uploadThumbnailForVideo.mockImplementation(async (id: string) => ({ path: `owner/${id}.jpg` }));
   mocks.uploadVideoFileInChunks.mockImplementation(async (id: string, _file: File, { state }: UploadArgs) => {
     state.path = `owner/${id}.mp4`;
     return { path: state.path };
@@ -81,8 +88,20 @@ describe("adding several videos", () => {
     expect(await screen.findByText("2 of 2 added")).toBeInTheDocument();
     const saved = mocks.upsertVideo.mock.calls.map(([video]) => video as Video);
     expect(saved.map((v) => v.title)).toEqual(["beach day", "skate park"]);
-    expect(saved[0]).toMatchObject({ duration: 95, videoStoragePath: `owner/${saved[0].id}.mp4`, performers: [], tags: [], rating: 3 });
+    expect(saved[0]).toMatchObject({ duration: 95, videoStoragePath: `owner/${saved[0].id}.mp4`, thumbnailStoragePath: `owner/${saved[0].id}.jpg`, performers: [], tags: [], rating: 3 });
     expect(screen.getByText("In library: skate park, beach day")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the picture can't be made", () => mocks.makeThumbnail.mockRejectedValue(new Error("unreadable"))],
+    ["the picture can't be stored", () => mocks.uploadThumbnailForVideo.mockRejectedValue(new Error("busy"))],
+  ])("still adds the video when %s, and says so", async (_case, breakIt) => {
+    breakIt();
+    await renderPage();
+    choose(makeFile("one.mp4"));
+    expect(await screen.findByText("1 of 1 added")).toBeInTheDocument();
+    expect(row("one.mp4").getByText(/No thumbnail could be made/)).toBeInTheDocument();
+    expect(mocks.upsertVideo.mock.calls[0][0].thumbnailStoragePath).toBeUndefined();
   });
 
   it("shows progress for the current file while the rest wait", async () => {
@@ -127,6 +146,8 @@ describe("adding several videos", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry one" }));
     expect(await screen.findByText("1 of 1 added")).toBeInTheDocument();
     expect(mocks.uploadVideoFileInChunks).toHaveBeenCalledTimes(1);
+    expect(mocks.makeThumbnail).toHaveBeenCalledTimes(1);
+    expect(mocks.uploadThumbnailForVideo).toHaveBeenCalledTimes(1);
     expect(screen.getByText("In library: one")).toBeInTheDocument();
   });
 

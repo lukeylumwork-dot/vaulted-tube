@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import { randomPlaceholderColor } from "@/lib/colors";
+import { uploadThumbnailForVideo } from "@/lib/thumbnailStorage";
 import { readVideoDuration, titleFromFileName } from "@/lib/videoFileInfo";
+import { makeThumbnail } from "@/lib/videoFrames";
 import { UploadProgressState, uploadVideoFileInChunks, videoRejectionReason } from "@/lib/videoStorage";
 
 /** "rejected" files break a storage limit, so retrying them can't help. */
@@ -18,6 +20,16 @@ export interface UploadItem {
   /** 0 to 1 */
   progress: number;
   error?: string;
+  /** True when the video was added without a thumbnail. */
+  thumbnailFailed?: boolean;
+}
+
+/** What a file has finished so far, so a retry doesn't repeat it. */
+interface UploadState extends UploadProgressState {
+  uploaded?: boolean;
+  /** Null when no picture could be taken from the file. */
+  thumbnail?: Promise<File | null>;
+  thumbnailPath?: string;
 }
 
 interface UploadQueueContextType {
@@ -40,7 +52,7 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
   const [items, setItems] = useState<UploadItem[]>([]);
   // The upload loop outlives renders, so it reads the list from here.
   const itemsRef = useRef<UploadItem[]>([]);
-  const uploads = useRef(new Map<string, UploadProgressState & { uploaded?: boolean }>());
+  const uploads = useRef(new Map<string, UploadState>());
   const running = useRef(false);
   const abort = useRef<AbortController | null>(null);
 
@@ -64,6 +76,9 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
         patch(item.id, { duration });
       }
 
+      // Runs while the file uploads. A video is still worth adding without a thumbnail.
+      state.thumbnail ??= makeThumbnail(item.file, signal).catch(() => null);
+
       // A retry after a failed save must not upload the whole file again.
       if (!state.uploaded) {
         await uploadVideoFileInChunks(item.id, item.file, {
@@ -75,6 +90,10 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
       }
 
       patch(item.id, { status: "saving", progress: 1 });
+      const thumbnail = await state.thumbnail;
+      if (thumbnail && !state.thumbnailPath) {
+        state.thumbnailPath = await uploadThumbnailForVideo(item.id, thumbnail).then(({ path }) => path, () => undefined);
+      }
       await addVideo({
         id: item.id,
         title: item.title,
@@ -88,9 +107,10 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
         isFavorite: false,
         thumbnailColor: randomPlaceholderColor(),
         videoStoragePath: state.path,
+        thumbnailStoragePath: state.thumbnailPath,
       });
       uploads.current.delete(item.id);
-      patch(item.id, { status: "added" });
+      patch(item.id, { status: "added", thumbnailFailed: !state.thumbnailPath });
     } catch (error) {
       const message = (error as { message?: string } | null)?.message || "Something went wrong.";
       patch(item.id, { status: "failed", error: message });

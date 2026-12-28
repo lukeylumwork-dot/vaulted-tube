@@ -151,6 +151,20 @@ export async function upsertVideo(video: Video) {
   }
 }
 
+/** Gives a video its first thumbnail. Returns false, changing nothing, when it already has one. */
+export async function addMissingThumbnail(videoId: string, path: string) {
+  await requireAuthUserId();
+  const { data, error } = await supabase
+    .from("videos")
+    .update({ thumbnail_storage_path: path })
+    .eq("id", videoId)
+    .is("thumbnail_url", null)
+    .is("thumbnail_storage_path", null)
+    .select("id");
+  if (error) throw error;
+  return Boolean(data?.length);
+}
+
 export async function createPerformer(name: string): Promise<Performer> {
   const ownerId = await requireAuthUserId();
   const { data, error } = await supabase
