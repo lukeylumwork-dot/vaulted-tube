@@ -25,7 +25,7 @@ export default function SearchPage() {
   }, [query, videos, performers, tags]);
 
   if (loading) return <div className="py-20 text-center text-muted-foreground">Loading catalog…</div>;
-  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-primary text-sm hover:underline" onClick={() => reload()}>Try again</button></div>;
+  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
 
   return (
     <div className="animate-fade-in">

@@ -111,7 +111,7 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
 
   return (
     <>
-      <ul className="max-w-2xl divide-y divide-border rounded-lg border-4 border-card bg-card shadow-md">
+      <ul className="max-w-2xl divide-y divide-border rounded-lg border border-border bg-card">
         {sorted.map((item) => (
           <li key={item.id} aria-label={item.name} className="flex items-center gap-1 pl-3 pr-1 py-1.5 min-h-12">
             {renaming?.id === item.id ? (

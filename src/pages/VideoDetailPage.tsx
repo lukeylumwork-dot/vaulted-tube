@@ -19,7 +19,7 @@ export default function VideoDetailPage() {
     return (
       <div className="text-center py-20">
         <p className="text-muted-foreground">Video not found</p>
-        <Link to="/" className="text-primary text-sm hover:underline">Go Home</Link>
+        <Link to="/" className="text-link text-sm underline underline-offset-2 hover:no-underline">Go Home</Link>
       </div>
     );
   }
@@ -34,7 +34,7 @@ export default function VideoDetailPage() {
 
       {/* Player */}
       {hasVideo && (
-        <div className="sticker mb-6 rounded-lg overflow-hidden bg-black sm:border-8">
+        <div className="mb-6 rounded-lg overflow-hidden bg-black">
           <video
             key={video.id}
             controls
@@ -55,11 +55,11 @@ export default function VideoDetailPage() {
         {!hasVideo && (
           <div>
             <div
-              className="sticker relative aspect-video rounded-lg flex items-end overflow-hidden bg-white"
+              className="relative aspect-video rounded-lg flex items-end overflow-hidden bg-card"
             >
               <Thumbnail videoId={video.id} src={posterUrl} alt={video.title} />
               {!posterUrl && (
-                <span className="relative m-2 rounded-sm bg-foreground px-2 pt-0.5 text-sm font-bold text-white">
+                <span className="relative m-2 rounded-sm bg-background/80 px-2 py-0.5 text-sm font-bold text-foreground">
                   No media linked
                 </span>
               )}
@@ -76,7 +76,7 @@ export default function VideoDetailPage() {
               size="icon"
               aria-label={`Favorite ${video.title}`}
               aria-pressed={video.isFavorite}
-              className="shrink-0 bg-white"
+              className="shrink-0 bg-secondary"
               onClick={() => toggleFavorite(video.id)}
             >
               <Heart className={`h-5 w-5 ${video.isFavorite ? "fill-primary text-primary" : "text-foreground"}`} />
@@ -103,7 +103,7 @@ export default function VideoDetailPage() {
                 const p = performers.find((p) => p.id === pid);
                 return p ? (
                   <Link key={pid} to={`/performer/${pid}`}>
-                    <Badge variant="secondary" className="border-0 bg-foreground px-3 py-1 text-sm text-white hover:bg-primary cursor-pointer">{p.name}</Badge>
+                    <Badge variant="secondary" className="border-0 bg-secondary px-3 py-1 text-sm hover:bg-primary hover:text-primary-foreground cursor-pointer">{p.name}</Badge>
                   </Link>
                 ) : null;
               })}
@@ -118,7 +118,7 @@ export default function VideoDetailPage() {
                 const t = tags.find((t) => t.id === tid);
                 return t ? (
                   <Link key={tid} to={`/tag/${tid}`}>
-                    <Badge variant="outline" className="border-0 bg-white px-3 py-1 text-sm hover:bg-accent cursor-pointer">
+                    <Badge variant="outline" className="px-3 py-1 text-sm hover:bg-accent hover:text-accent-foreground cursor-pointer">
                       <Tag className="h-3 w-3 mr-1" />{t.name}
                     </Badge>
                   </Link>
@@ -131,7 +131,7 @@ export default function VideoDetailPage() {
           {video.notes && (
             <div>
               <h3 className="text-sm font-bold text-foreground mb-1.5">Notes</h3>
-              <p className="max-w-prose text-base text-foreground bg-white rounded-md p-4">{video.notes}</p>
+              <p className="max-w-prose text-base text-foreground bg-card rounded-md p-4">{video.notes}</p>
             </div>
           )}
         </div>

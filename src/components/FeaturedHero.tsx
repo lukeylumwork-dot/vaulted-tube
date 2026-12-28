@@ -7,9 +7,9 @@ import { useThumbnailSrc } from "@/hooks/useSignedMedia";
 import { formatDuration } from "@/lib/catalogApi";
 import { Video } from "@/types";
 
-const POST = "absolute top-full h-[60vh] w-2.5 bg-foreground";
+const POST = "absolute top-full h-[60vh] w-2.5 bg-secondary";
 
-/** The featured video on a roadside billboard, its details on a freeway sign. */
+/** The featured video on a roadside billboard, its details on a road sign. */
 export default function FeaturedHero({ video, performerNames }: { video: Video; performerNames: string }) {
   const thumbnailSrc = useThumbnailSrc(video);
 
@@ -20,9 +20,9 @@ export default function FeaturedHero({ video, performerNames }: { video: Video; 
         <div className="relative">
           <span className={`${POST} left-[12%] hidden md:block`} />
           <span className={`${POST} right-[12%] hidden md:block`} />
-          <div className="relative aspect-video overflow-hidden rounded-sm border-[6px] border-white bg-white shadow-[0_0_0_4px_hsl(var(--foreground))]">
+          <div className="relative aspect-video overflow-hidden rounded-sm border-4 border-primary bg-card">
             <Thumbnail videoId={video.id} src={thumbnailSrc} />
-            <span className="absolute bottom-3 right-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white transition-transform duration-200 group-hover:scale-110">
+            <span className="absolute bottom-3 right-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-200 group-hover:scale-110">
               <Play className="ml-0.5 h-7 w-7 fill-current" />
             </span>
           </div>
@@ -30,19 +30,19 @@ export default function FeaturedHero({ video, performerNames }: { video: Video; 
 
         <div className="relative flex flex-col items-end">
           <span className={`${POST} left-1/2 -ml-1`} />
-          <span className="relative -mb-1 mr-3 rounded-t-md border-2 border-b-0 border-white bg-freeway px-4 pb-1.5 pt-1 text-sm font-bold text-white">
+          <span className="relative -mb-1 mr-3 rounded-t-md border-2 border-b-0 border-foreground bg-background px-4 pb-1.5 pt-1 text-sm font-bold text-foreground">
             Featured
           </span>
-          <div className="relative w-full rounded-xl bg-freeway p-1.5 text-white">
-            <div className="space-y-3 rounded-lg border-[3px] border-white px-5 py-4">
-              <h2 className="line-clamp-3 text-3xl font-extrabold leading-[1.05] tracking-tight sm:text-4xl lg:text-5xl">
+          <div className="relative w-full rounded-lg bg-background p-1.5 text-foreground">
+            <div className="space-y-3 rounded-md border-2 border-foreground px-5 py-4">
+              <h2 className="line-clamp-3 font-display text-4xl leading-none sm:text-5xl lg:text-6xl">
                 {video.title}
               </h2>
               <p className="flex items-baseline justify-between gap-4 text-lg font-semibold leading-tight">
                 <span>{performerNames}</span>
                 <span className="shrink-0 tabular-nums">{formatDuration(video.duration)}</span>
               </p>
-              <span className="inline-flex rounded-sm bg-white px-2 py-1">
+              <span className="inline-flex">
                 <StarRating rating={video.rating} starClass="h-4 w-4" />
               </span>
             </div>

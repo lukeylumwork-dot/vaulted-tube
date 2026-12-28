@@ -56,7 +56,7 @@ export default function TagsPage() {
   }, [tagsWithCounts, query, activeCategory]);
 
   if (loading) return <div className="py-20 text-center text-muted-foreground">Loading catalog…</div>;
-  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-primary text-sm hover:underline" onClick={() => reload()}>Try again</button></div>;
+  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
 
   const showFeatured = !query.trim() && !activeCategory;
 
@@ -79,7 +79,7 @@ export default function TagsPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search categories…"
-            className="w-full pl-8 pr-8 py-1.5 rounded-md text-sm font-medium bg-white border border-input text-foreground placeholder:text-muted-foreground "
+            className="w-full pl-8 pr-8 py-1.5 rounded-md text-sm font-medium bg-secondary border border-input text-foreground placeholder:text-muted-foreground "
           />
           {query && (
             <button
@@ -99,8 +99,8 @@ export default function TagsPage() {
               onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
               className={`px-2.5 py-1 rounded-md text-sm font-medium whitespace-nowrap transition-all duration-200 border ${
                 activeCategory === cat
-                  ? "bg-foreground border-foreground text-white"
-                  : "bg-white border-white text-foreground hover:border-foreground"
+                  ? "bg-primary border-primary text-primary-foreground"
+                  : "bg-secondary border-secondary text-foreground hover:border-foreground"
               }`}
             >
               {cat}
@@ -147,7 +147,7 @@ export default function TagsPage() {
                   setQuery("");
                   setActiveCategory(null);
                 }}
-                className="mt-2 text-xs text-primary hover:underline"
+                className="mt-2 text-xs text-link underline underline-offset-2 hover:no-underline"
               >
                 Clear filters
               </button>

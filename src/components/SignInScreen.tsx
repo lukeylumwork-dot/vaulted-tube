@@ -16,9 +16,9 @@ function SignInFrame({ message, children }: { message: string; children: React.R
       <Boulevard />
       <Street />
       <h1 className="relative">
-        <Wordmark sticker className="w-[min(82vw,440px)] -rotate-3 drop-shadow-md" />
+        <Wordmark lit className="h-auto w-[min(92vw,520px)]" />
       </h1>
-      <div className="sticker relative w-full max-w-sm space-y-4 rounded-lg bg-white p-5">
+      <div className="relative w-full max-w-sm space-y-4 rounded-lg border border-border bg-card p-5">
         <p className="text-foreground">{message}</p>
         {children}
       </div>

@@ -87,7 +87,7 @@ export default function PerformersPage() {
   }, [sort, selectedTags, query, performersWithCounts]);
 
   if (loading) return <div className="py-20 text-center text-muted-foreground">Loading catalog…</div>;
-  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-primary text-sm hover:underline" onClick={() => reload()}>Try again</button></div>;
+  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
 
   const toggleTag = (tag: string) => {
     setSelectedTags((prev) =>
@@ -121,7 +121,7 @@ export default function PerformersPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search performers…"
-              className="w-full pl-8 pr-8 py-1.5 rounded-md text-sm font-medium bg-white border border-input text-foreground placeholder:text-muted-foreground "
+              className="w-full pl-8 pr-8 py-1.5 rounded-md text-sm font-medium bg-secondary border border-input text-foreground placeholder:text-muted-foreground "
             />
             {query && (
               <button
@@ -173,8 +173,8 @@ export default function PerformersPage() {
               onClick={() => toggleTag(tag)}
               className={`px-2 py-0.5 rounded-full text-sm font-medium transition-all duration-200 ${
                 selectedTags.includes(tag)
-                  ? "bg-foreground text-white"
-                  : "bg-white text-foreground hover:bg-accent"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-foreground hover:bg-accent hover:text-accent-foreground"
               }`}
             >
               {tag}
@@ -205,7 +205,7 @@ export default function PerformersPage() {
             <p className="text-sm text-muted-foreground">No performers found</p>
             <button
               onClick={clearAll}
-              className="mt-2 text-xs text-primary hover:underline"
+              className="mt-2 text-xs text-link underline underline-offset-2 hover:no-underline"
             >
               Clear filters
             </button>
