@@ -3,7 +3,7 @@ import { Heart, Clock, Star } from "lucide-react";
 import { Video } from "@/types";
 import { formatDuration } from "@/lib/catalogApi";
 import { useCatalog } from "@/context/CatalogContext";
-import { getThumbnailPublicUrl } from "@/lib/thumbnailStorage";
+import { useThumbnailSrc } from "@/hooks/useSignedMedia";
 
 export default function VideoCard({ video }: { video: Video }) {
   const { toggleFavorite } = useCatalog();
@@ -11,8 +11,7 @@ export default function VideoCard({ video }: { video: Video }) {
   // Derive a subtle tag from the video's first tag
   const primaryTag = video.tags[0] || null;
 
-  const thumbnailSrc = video.thumbnailUrl
-    ?? (video.thumbnailStoragePath ? getThumbnailPublicUrl(video.thumbnailStoragePath) : undefined);
+  const thumbnailSrc = useThumbnailSrc(video);
 
   // Per-card variation seeds
   const s1 = video.id.charCodeAt(0) || 65;

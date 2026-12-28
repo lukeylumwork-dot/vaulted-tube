@@ -27,11 +27,5 @@ export async function uploadThumbnailForVideo(videoId: string, file: File) {
   });
   if (error) throw error;
 
-  const { data } = supabase.storage.from(THUMBNAILS_BUCKET).getPublicUrl(path);
-  return { path, publicUrl: data.publicUrl };
-}
-
-export function getThumbnailPublicUrl(path: string) {
-  const { data } = supabase.storage.from(THUMBNAILS_BUCKET).getPublicUrl(path);
-  return data.publicUrl;
+  return { path };
 }

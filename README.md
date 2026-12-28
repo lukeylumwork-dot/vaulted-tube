@@ -35,15 +35,21 @@ The catalog schema lives in `supabase/migrations/` (apply in filename order). `s
 
 The frontend reads and writes catalog metadata through `src/lib/catalogApi.ts`.
 
-## Authentication foundation
+## Private access
 
-- Dashboard write/admin actions now require an authenticated Supabase user session.
-- The top navigation includes a minimal email magic-link login form and logout action.
-- Anonymous users can still browse public catalog content while writes are blocked by route protection and database RLS policies.
+Only the owner's account can view, add, change or upload anything. Everyone else, signed in or not, gets nothing back.
+
+- The owner is stored by user id in `private.vault_owner`, which the public API can't read. Row Level Security on every catalog table and on uploaded files checks against it.
+- The app shows a magic-link sign-in screen first, then a "no access" message if the account isn't the owner.
+- **Setting the owner:** sign in once so the account exists, then run this in the SQL editor with that account's user id. Until this is done, nobody has access.
+
+  ```sql
+  insert into private.vault_owner (user_id) values ('<user id>');
+  ```
 
 ## Storage
 
-Two public-read Supabase Storage buckets are created by migrations, both with user-scoped write policies (`<auth.uid>/<video-id>-<timestamp>.<ext>` paths; authenticated users can only write under their own prefix):
+Two private Supabase Storage buckets are created by migrations. Only the owner can read or write them, and files are stored under `<auth.uid>/<video-id>-<timestamp>.<ext>`:
 
 - `thumbnails` (`20260522_thumbnails_storage_foundation.sql`): images up to 5MB (jpeg/png/webp).
 - `videos` (`20260719_videos_storage_foundation.sql`): video files up to 50MB (mp4/webm/ogg/quicktime).
@@ -53,4 +59,6 @@ Two public-read Supabase Storage buckets are created by migrations, both with us
 - A video plays on its detail page when it has either an external `video_url` or a hosted `video_storage_path`. The external URL takes precedence when both are set.
 - The Manage dashboard supports both options per item: paste an external URL, or upload a video file (stored in the `videos` bucket via `src/lib/videoStorage.ts`).
 - Thumbnails work the same way (URL or uploaded file); cards and the detail page show the real image when present and fall back to generated gradient art.
+- Uploaded files load through signed links that expire after 6 hours. Anyone holding a link can open that file until it expires.
+- External URLs are only as private as the site that hosts them.
 - Seeded starter videos use external CC-BY sample URLs, so playback works before anything is uploaded.

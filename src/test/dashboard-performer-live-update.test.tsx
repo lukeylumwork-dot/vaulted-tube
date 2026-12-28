@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { CatalogProvider } from "@/context/CatalogContext";
@@ -32,8 +33,10 @@ class MockIntersectionObserver { observe() {} disconnect() {} unobserve() {} }
 Object.defineProperty(window, "IntersectionObserver", { writable: true, value: MockIntersectionObserver });
 Object.defineProperty(window.HTMLElement.prototype, "scrollIntoView", { writable: true, value: () => {} });
 
+const queryClient = new QueryClient();
+
 function TestApp() {
-  return <MemoryRouter initialEntries={["/"]}><CatalogProvider><Toaster /><AppLayout><Routes><Route path="/" element={<HomePage />} /><Route path="/dashboard" element={<DashboardPage />} /></Routes></AppLayout></CatalogProvider></MemoryRouter>;
+  return <QueryClientProvider client={queryClient}><MemoryRouter initialEntries={["/"]}><CatalogProvider><Toaster /><AppLayout><Routes><Route path="/" element={<HomePage />} /><Route path="/dashboard" element={<DashboardPage />} /></Routes></AppLayout></CatalogProvider></MemoryRouter></QueryClientProvider>;
 }
 
 beforeEach(() => {

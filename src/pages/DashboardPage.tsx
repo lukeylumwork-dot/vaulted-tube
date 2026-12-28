@@ -120,7 +120,7 @@ export default function DashboardPage() {
     setIsUploadingThumbnail(true);
     try {
       const uploaded = await uploadThumbnailForVideo(baseId, file);
-      setForm((prev) => ({ ...prev, thumbnailUrl: uploaded.publicUrl, thumbnailStoragePath: uploaded.path }));
+      setForm((prev) => ({ ...prev, thumbnailUrl: "", thumbnailStoragePath: uploaded.path }));
       toast({ title: "Thumbnail uploaded" });
     } catch (error) {
       const description = error instanceof Error ? error.message : "Unable to upload thumbnail.";
@@ -285,7 +285,7 @@ export default function DashboardPage() {
             <label className="text-[10px] text-muted-foreground block mb-1">Upload thumbnail image (jpg/png/webp)</label>
             <Input type="file" accept="image/png,image/jpeg,image/webp" disabled={isUploadingThumbnail} onChange={(e) => void handleThumbnailUpload(e.target.files?.[0] ?? null)} className="bg-secondary text-xs" />
           </div>
-          {form.thumbnailStoragePath ? <p className="text-[10px] text-muted-foreground mt-1">Stored path: {form.thumbnailStoragePath}</p> : null}
+          {form.thumbnailStoragePath ? <p className="text-[10px] text-muted-foreground mt-1">Hosted file: {form.thumbnailStoragePath}{form.thumbnailUrl.trim() ? " (external URL takes precedence)" : ""}</p> : null}
         </div>
 
         <div>

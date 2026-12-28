@@ -16,7 +16,7 @@ import CollectionDetailPage from "@/pages/CollectionDetailPage";
 import SearchPage from "@/pages/SearchPage";
 import DashboardPage from "@/pages/DashboardPage";
 import NotFound from "@/pages/NotFound";
-import ProtectedRoute from "@/components/ProtectedRoute";
+import VaultGate from "@/components/VaultGate";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +26,7 @@ const App = () => (
       <Toaster />
       <BrowserRouter>
         <AuthProvider>
+        <VaultGate>
         <CatalogProvider>
           <AppLayout>
             <Routes>
@@ -38,12 +39,13 @@ const App = () => (
               <Route path="/collections" element={<CollectionsPage />} />
               <Route path="/collection/:id" element={<CollectionDetailPage />} />
               <Route path="/search" element={<SearchPage />} />
-              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AppLayout>
         </CatalogProvider>
-      </AuthProvider>
+        </VaultGate>
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

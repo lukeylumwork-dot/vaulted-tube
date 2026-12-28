@@ -2,8 +2,7 @@ import { useParams, Link } from "react-router-dom";
 import { Heart, Star, Clock, Calendar, ArrowLeft, Tag } from "lucide-react";
 import { useCatalog } from "@/context/CatalogContext";
 import { formatDuration } from "@/lib/catalogApi";
-import { resolveVideoSource } from "@/lib/videoStorage";
-import { getThumbnailPublicUrl } from "@/lib/thumbnailStorage";
+import { useThumbnailSrc, useVideoSrc } from "@/hooks/useSignedMedia";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -11,6 +10,8 @@ export default function VideoDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { videos, performers, tags, toggleFavorite } = useCatalog();
   const video = videos.find((v) => v.id === id);
+  const videoSrc = useVideoSrc(video);
+  const posterUrl = useThumbnailSrc(video);
 
   if (!video) {
     return (
@@ -21,9 +22,7 @@ export default function VideoDetailPage() {
     );
   }
 
-  const videoSrc = resolveVideoSource(video);
-  const posterUrl = video.thumbnailUrl
-    ?? (video.thumbnailStoragePath ? getThumbnailPublicUrl(video.thumbnailStoragePath) : undefined);
+  const hasVideo = Boolean(video.videoUrl || video.videoStoragePath);
 
   return (
     <div className="max-w-4xl mx-auto animate-fade-in">
@@ -32,7 +31,7 @@ export default function VideoDetailPage() {
       </Link>
 
       {/* Player */}
-      {videoSrc && (
+      {hasVideo && (
         <div className="mb-8 rounded-lg overflow-hidden bg-black shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
           <video
             key={video.id}
@@ -49,9 +48,9 @@ export default function VideoDetailPage() {
         </div>
       )}
 
-      <div className={videoSrc ? "space-y-4" : "grid grid-cols-1 md:grid-cols-[320px_1fr] gap-8"}>
+      <div className={hasVideo ? "space-y-4" : "grid grid-cols-1 md:grid-cols-[320px_1fr] gap-8"}>
         {/* Thumbnail placeholder when nothing is playable */}
-        {!videoSrc && (
+        {!hasVideo && (
           <div>
             <div
               className="aspect-video rounded-lg flex items-center justify-center overflow-hidden"

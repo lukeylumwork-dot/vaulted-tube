@@ -27,17 +27,5 @@ export async function uploadVideoFileForVideo(videoId: string, file: File) {
   });
   if (error) throw error;
 
-  const { data } = supabase.storage.from(VIDEOS_BUCKET).getPublicUrl(path);
-  return { path, publicUrl: data.publicUrl };
-}
-
-export function getVideoPublicUrl(path: string) {
-  const { data } = supabase.storage.from(VIDEOS_BUCKET).getPublicUrl(path);
-  return data.publicUrl;
-}
-
-export function resolveVideoSource(video: { videoUrl?: string; videoStoragePath?: string }) {
-  if (video.videoUrl) return video.videoUrl;
-  if (video.videoStoragePath) return getVideoPublicUrl(video.videoStoragePath);
-  return undefined;
+  return { path };
 }
