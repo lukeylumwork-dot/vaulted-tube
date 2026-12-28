@@ -100,6 +100,16 @@ describe.each(kinds)("the %s list", (kind, tab) => {
   });
 });
 
+it.each([["Performers", "notes"], ["Collections", "description"]])("warns that %s lose their %s when merged or deleted", async (tab, lost) => {
+  await openTab(tab);
+  click("Delete Surf");
+  expect(await screen.findByRole("alertdialog")).toHaveTextContent(lost);
+  click("Cancel");
+  click("Merge Surf");
+  fireEvent.change(await screen.findByLabelText("Merge into"), { target: { value: "b" } });
+  expect(screen.getByRole("alertdialog")).toHaveTextContent(lost);
+});
+
 describe("when something goes wrong", () => {
   it("won't rename to a name that is already taken", async () => {
     await openTab("Tags");

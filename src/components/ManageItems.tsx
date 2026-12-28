@@ -12,8 +12,8 @@ import { VIDEO_FIELD, type ItemKind } from "@/types";
 
 interface Item { id: string; name: string }
 
-// What a merge throws away besides the name, so the warning can say so.
-const LOST_IN_MERGE = { performer: ", along with any notes on that profile", tag: "", collection: ", along with its description" };
+// What goes for good along with the name, so the warnings can say so.
+const LOST_DETAILS = { performer: "any notes on that profile", tag: "", collection: "its description" };
 
 const countLabel = (count: number) => `${count} ${count === 1 ? "video" : "videos"}`;
 
@@ -80,13 +80,13 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
     if (!dialog) return "";
     const { action, item } = dialog;
     const count = videoCount(item.id);
+    const lost = LOST_DETAILS[kind];
     if (action === "delete") {
-      return count
-        ? `${countLabel(count)} will lose this ${kind}. The videos themselves are kept. You can't undo this.`
-        : `No videos use this ${kind}. You can't undo this.`;
+      const effect = count ? `${countLabel(count)} will lose this ${kind}. The videos themselves are kept.` : `No videos use this ${kind}.`;
+      return `${effect}${lost && ` This also deletes ${lost}.`} You can't undo this.`;
     }
     if (!target) return `Choose the ${kind} to keep. "${item.name}" will be folded into it.`;
-    return `${countLabel(count)} will move to "${target.name}". "${item.name}" is then deleted${LOST_IN_MERGE[kind]}. You can't undo this.`;
+    return `${countLabel(count)} will move to "${target.name}". "${item.name}" is then deleted${lost && `, along with ${lost}`}. You can't undo this.`;
   };
 
   if (!items.length) return <p className="py-10 text-center text-sm text-muted-foreground">No {kind}s yet.</p>;
