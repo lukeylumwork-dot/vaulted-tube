@@ -107,3 +107,25 @@ describe("deleting a video", () => {
     expect(screen.getByText("Edit Item")).toBeInTheDocument();
   });
 });
+
+describe("editing a video's length", () => {
+  const saveWithMinutes = async (minutes?: string) => {
+    api.fetchCatalogData.mockResolvedValue({
+      videos: videos.map((v) => (v.id === "v2" ? { ...v, duration: 95 } : v)),
+      performers, tags, collections, userPreferences: null,
+    });
+    await openEditForm();
+    if (minutes) fireEvent.change(screen.getByDisplayValue("1.6"), { target: { value: minutes } });
+    fireEvent.click(screen.getByRole("button", { name: /update/i }));
+    await waitFor(() => expect(api.upsertVideo).toHaveBeenCalled());
+    return (api.upsertVideo.mock.calls[0][0] as Video).duration;
+  };
+
+  it("keeps the exact seconds when the length isn't changed", async () => {
+    expect(await saveWithMinutes()).toBe(95);
+  });
+
+  it("saves part minutes when it is changed", async () => {
+    expect(await saveWithMinutes("2.5")).toBe(150);
+  });
+});

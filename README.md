@@ -58,6 +58,8 @@ Two private Supabase Storage buckets are created by migrations. Only the owner c
 
 - A video plays on its detail page when it has either an external `video_url` or a hosted `video_storage_path`. The external URL takes precedence when both are set.
 - The Manage dashboard supports both options per item: paste an external URL, or upload a video file (stored in the `videos` bucket via `src/lib/videoStorage.ts`).
+- **Manage → Add several videos** uploads a batch, one file after another. Titles come from the file names and lengths are read from the files. A failed file can be retried on its own and carries on from where it stopped. Uploads continue while you use other pages, but closing or refreshing the tab ends them.
+- The 50MB limit is set in two places that must match: `file_size_limit` on the `videos` bucket, and `VIDEO_MAX_BYTES` in `src/lib/videoStorage.ts`. The project-wide limit in Supabase's Storage Settings must be at least as high.
 - Thumbnails work the same way (URL or uploaded file); cards and the detail page show the real image when present and fall back to generated gradient art.
 - Uploaded files load through signed links that expire after 6 hours. Anyone holding a link can open that file until it expires.
 - External URLs are only as private as the site that hosts them.

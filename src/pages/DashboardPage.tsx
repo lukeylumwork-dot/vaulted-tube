@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useCatalog } from "@/context/CatalogContext";
 import { Video } from "@/types";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Edit2, Save, Trash2, X } from "lucide-react";
+import { Plus, Edit2, Files, Save, Trash2, X } from "lucide-react";
 import ManageItems from "@/components/ManageItems";
 import PickerField from "@/components/PickerField";
 import VideoCard from "@/components/VideoCard";
@@ -17,6 +18,8 @@ import { useToast } from "@/hooks/use-toast";
 import { randomPlaceholderColor } from "@/lib/colors";
 import { uploadThumbnailForVideo } from "@/lib/thumbnailStorage";
 import { uploadVideoFileForVideo } from "@/lib/videoStorage";
+
+const toMinutes = (seconds: number) => String(Math.round(seconds / 6) / 10);
 
 export default function DashboardPage() {
   const { videos, performers, tags, collections, loading, error, reload, addVideo, updateVideo, removeVideo, addPerformer, addTag, addCollection } = useCatalog();
@@ -46,7 +49,7 @@ export default function DashboardPage() {
       title: v.title,
       performers: v.performers,
       tags: v.tags,
-      duration: String(v.duration / 60),
+      duration: toMinutes(v.duration),
       rating: String(v.rating),
       notes: v.notes,
       collections: v.collections,
@@ -70,7 +73,10 @@ export default function DashboardPage() {
       performers: form.performers,
       tags: form.tags,
       dateAdded: editingVideo?.dateAdded || new Date().toISOString().split("T")[0],
-      duration: (parseInt(form.duration) || 0) * 60,
+      // Keep the exact seconds unless the minutes were edited.
+      duration: editingVideo && form.duration === toMinutes(editingVideo.duration)
+        ? editingVideo.duration
+        : Math.round((parseFloat(form.duration) || 0) * 60),
       rating: parseInt(form.rating) || 3,
       notes: form.notes,
       isFavorite: editingVideo?.isFavorite || false,
@@ -167,9 +173,14 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-sm font-semibold text-foreground uppercase tracking-wide">Manage Catalog</h1>
           {tab === "videos" && (
-            <Button size="sm" onClick={() => setMode("add")} className="h-7 text-xs">
-              <Plus className="h-3 w-3 mr-1" /> Add Item
-            </Button>
+            <div className="flex gap-2">
+              <Button asChild variant="outline" size="sm" className="h-7 text-xs">
+                <Link to="/dashboard/upload"><Files className="h-3 w-3 mr-1" /> Add several videos</Link>
+              </Button>
+              <Button size="sm" onClick={() => setMode("add")} className="h-7 text-xs">
+                <Plus className="h-3 w-3 mr-1" /> Add Item
+              </Button>
+            </div>
           )}
         </div>
 
@@ -224,7 +235,7 @@ export default function DashboardPage() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs font-medium text-foreground mb-1 block">Duration (min)</label>
-            <Input type="number" value={form.duration} onChange={(e) => setForm((p) => ({ ...p, duration: e.target.value }))} className="bg-secondary h-8 text-sm" />
+            <Input type="number" min="0" step="any" value={form.duration} onChange={(e) => setForm((p) => ({ ...p, duration: e.target.value }))} className="bg-secondary h-8 text-sm" />
           </div>
           <div>
             <label className="text-xs font-medium text-foreground mb-1 block">Rating (1-5)</label>
