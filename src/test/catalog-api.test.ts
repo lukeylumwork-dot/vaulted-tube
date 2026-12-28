@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { videos } from "@/data/mockData";
-import { createCollection, createTag, deleteVideo } from "@/lib/catalogApi";
+import { createCollection, createTag, deleteVideo, formatDuration } from "@/lib/catalogApi";
 
 const getUserMock = vi.fn();
 const deleteResult = vi.fn();
@@ -65,5 +65,11 @@ describe("creating items", () => {
       error: null,
     });
     expect((await createCollection("New")).createdAt).toBe("2026-12-28");
+  });
+});
+
+describe("formatDuration", () => {
+  it.each([[0, "0m"], [42, "42s"], [95, "1m"], [3720, "1h 2m"]])("shows %s seconds as %s", (seconds, text) => {
+    expect(formatDuration(seconds)).toBe(text);
   });
 });

@@ -29,6 +29,7 @@ interface TagRow { id: string; name: string; category: string; }
 interface CollectionRow { id: string; name: string; description: string | null; cover_color: string | null; created_at: string; collection_videos: { video_id: string }[] | null; }
 
 export const formatDuration = (seconds: number) => {
+  if (seconds > 0 && seconds < 60) return `${seconds}s`;
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
