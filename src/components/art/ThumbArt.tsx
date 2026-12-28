@@ -1,77 +1,93 @@
 import { useId } from "react";
-import Palm from "@/components/art/Palm";
 import { artSeed } from "@/lib/artSeed";
 
-// Navy rather than black, so the artwork keeps its edge on the black page
-const NAVY = "#0B1530";
+const token = (name: string) => `hsl(var(--${name}))`;
 
-const PALETTES = [
-  { sky: "#FFE600", sun: "#FF5C4D", mid: "#009DFF", dark: NAVY },
-  { sky: "#0A4FA3", sun: "#FFE600", mid: "#4DB8FF", dark: NAVY },
-  { sky: "#009DFF", sun: "#FFE600", mid: "#FFFFFF", dark: "#04204A" },
-  { sky: "#04204A", sun: "#FFF6A8", mid: "#4DB8FF", dark: NAVY },
-  { sky: "#9FD8FF", sun: "#FFE600", mid: "#0A4FA3", dark: NAVY },
+// ground, lettering, the slipped second print behind it, and whether the last line sits on a black label
+const PRINTS = [
+  { ground: "violet", ink: "background", slip: "foreground", label: true },
+  { ground: "card", ink: "foreground", slip: "violet", label: false },
+  { ground: "foreground", ink: "background", slip: "violet", label: true },
+  { ground: "card", ink: "violet", slip: "background", label: false },
+  { ground: "secondary", ink: "foreground", slip: "violet", label: true },
 ];
 
-/** Printed-poster artwork for videos that have no thumbnail. */
-export default function ThumbArt({ seed }: { seed: string }) {
+const KEYHOLE_V =
+  "M8 20H71.2L87.8 87.3C80.8 91.5 76 99.2 76 108C76 121.3 86.7 132 100 132C113.3 132 124 121.3 124 108C124 99.2 119.2 91.5 112.2 87.3L128.8 20H192L140 180H60Z";
+
+const MAX_WORDS = 5;
+const MAX_LINES = 3;
+const CAP_HEIGHT = 0.727;
+const LETTER_WIDTH = 0.72;
+
+/** Splits a title into up to three lines, keeping the longest line as short as possible. */
+const stackLines = (title: string) => {
+  const words = title.toUpperCase().split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  let lines = words;
+  while (lines.length > MAX_LINES) {
+    // Join the pair of neighbours that makes the shortest line.
+    const pair = lines.slice(1).map((line, i) => lines[i].length + line.length);
+    const at = pair.indexOf(Math.min(...pair));
+    lines = [...lines.slice(0, at), `${lines[at]} ${lines[at + 1]}`, ...lines.slice(at + 2)];
+  }
+  return lines;
+};
+
+/** Poster lettering for videos that have no thumbnail. Without a title it shows the V mark. */
+export default function ThumbArt({ seed, title = "" }: { seed: string; title?: string }) {
   const id = useId();
-  const n = artSeed(seed);
-  const { sky, sun, mid, dark } = PALETTES[n % PALETTES.length];
-  const scene = (n >>> 4) % 4;
-  const sunX = 45 + ((n >>> 8) % 70);
+  const { ground, ink, slip, label } = PRINTS[artSeed(seed) % PRINTS.length];
+  const lines = stackLines(title);
+  // The block stays clear of the heart (top right) and the length (bottom right) on a card
+  const lineHeight = 64 / Math.max(lines.length, 2);
+  const size = (lineHeight - 3) / CAP_HEIGHT;
+  const labelled = label && lines.length > 1 ? lines.length - 1 : -1;
+
+  // Stretch short words a little and squeeze long ones, so the block stays square
+  const width = (line: string) => Math.min(120, line.length * size * LETTER_WIDTH * 1.25);
+  const top = 9 + (64 - lineHeight * lines.length) / 2;
+  const baseline = (i: number) => top + lineHeight * (i + 1) - 1.5;
+  const lettering = (line: string, i: number) => (
+    <text key={i} x="8" y={baseline(i)} fontSize={size} textLength={width(line)} lengthAdjust="spacingAndGlyphs" className="font-black">
+      {line}
+    </text>
+  );
+  const loose = lines.map((line, i) => (i === labelled ? null : lettering(line, i)));
 
   return (
-    <svg aria-hidden="true" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
+    <svg aria-hidden="true" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full select-none">
       <defs>
-        <pattern id={id} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <circle cx="2" cy="2" r="1.1" fill={mid} />
+        <pattern id={`${id}dots`} width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+          <circle cx="1.2" cy="1.2" r=".8" style={{ fill: token(slip) }} />
         </pattern>
+        <linearGradient id={`${id}fade`} x1="1" y1="1" x2=".25" y2=".1">
+          <stop offset="0" stopColor="white" stopOpacity=".7" />
+          <stop offset="1" stopColor="white" stopOpacity="0" />
+        </linearGradient>
+        <mask id={`${id}mask`}><rect width="160" height="90" fill={`url(#${id}fade)`} /></mask>
       </defs>
-      <rect width="160" height="90" fill={sky} />
-
-      {scene === 0 && (
+      <rect width="160" height="90" style={{ fill: token(ground) }} />
+      <rect width="160" height="90" fill={`url(#${id}dots)`} mask={`url(#${id}mask)`} />
+      {lines.length > 0 ? (
         <>
-          <circle cx={sunX} cy="52" r="27" fill={sun} />
-          <rect y="58" width="160" height="32" fill={mid} />
-          <path d={`M${sunX - 24} 62h48v2.4h-48zM${sunX - 17} 68h34v2.4h-34zM${sunX - 10} 74h20v2.4h-20z`} fill={sun} />
-          <path d="M96 57h64v3H96zM102 60h2.5v14h-2.5zM116 60h2.5v14h-2.5zM130 60h2.5v14h-2.5zM144 60h2.5v14h-2.5zM126 49h16v8h-16zM124 49l10-6 10 6z" fill={dark} />
+          <g transform="translate(1.4 1.2)" style={{ fill: token(slip) }}>{loose}</g>
+          <g style={{ fill: token(ink) }}>{loose}</g>
+          {labelled > 0 && (
+            <g transform={`rotate(-3 8 ${baseline(labelled)})`}>
+              <rect
+                x="3"
+                y={baseline(labelled) - lineHeight + 1}
+                width={width(lines[labelled]) + 10}
+                height={lineHeight + 4}
+                strokeWidth=".8"
+                style={{ fill: token("background"), stroke: token("foreground") }}
+              />
+              <g style={{ fill: token("foreground") }}>{lettering(lines[labelled], labelled)}</g>
+            </g>
+          )}
         </>
-      )}
-
-      {scene === 1 && (
-        <>
-          <circle cx="80" cy="50" r="34" fill={sun} />
-          <circle cx="80" cy="50" r="34" fill={`url(#${id})`} opacity=".55" />
-          <g fill={dark}>
-            <Palm x={38} y={92} height={62} lean={6} scale={0.42} />
-            <Palm x={70} y={92} height={44} lean={-4} scale={0.36} />
-            <Palm x={122} y={92} height={68} lean={-7} scale={0.46} />
-          </g>
-          <rect y="84" width="160" height="6" fill={dark} />
-        </>
-      )}
-
-      {scene === 2 && (
-        <>
-          <circle cx={sunX} cy="30" r="17" fill={sun} />
-          <path d="M0 26H24C24 62 42 78 72 78H88C118 78 136 62 136 26H160V90H0Z" fill={dark} />
-          <path d="M24 26C24 62 42 78 72 78H88C118 78 136 62 136 26" fill="none" stroke={mid} strokeWidth="2" />
-          <path d="M0 24.5H26M134 24.5H160" stroke={sun} strokeWidth="3" />
-          <g transform="translate(114 59) rotate(-50) scale(1.5)">
-            <path d="M-13-4Q-11-1-8-1H8Q11-1 13-4" fill="none" stroke={mid} strokeWidth="2" strokeLinecap="round" />
-            <circle cx="-6" cy="2" r="2" fill={sun} /><circle cx="6" cy="2" r="2" fill={sun} />
-          </g>
-        </>
-      )}
-
-      {scene === 3 && (
-        <>
-          <circle cx="118" cy="30" r="16" fill={sun} />
-          <circle cx="118" cy="30" r="16" fill={`url(#${id})`} opacity=".5" />
-          <path d="M0 90V52C14 20 48 8 76 24C92 33 94 50 80 54C82 42 68 36 58 44C44 55 60 76 96 74C122 73 142 66 160 58V90Z" fill={dark} />
-          <path d="M8 56C22 28 48 18 72 29M18 66C28 42 42 32 58 34M36 80C36 66 40 56 48 48" fill="none" stroke={mid} strokeWidth="2.2" strokeLinecap="round" />
-        </>
+      ) : (
+        <path d={KEYHOLE_V} transform="translate(45 10) scale(.35)" style={{ fill: token(ink) }} />
       )}
     </svg>
   );

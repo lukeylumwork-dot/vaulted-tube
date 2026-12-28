@@ -26,17 +26,17 @@ function UploadRow({ item, onRetry }: { item: UploadItem; onRetry: () => void })
   const length = duration ? formatDuration(duration) : duration === null ? "length unknown" : null;
 
   return (
-    <li className="rounded-md bg-card px-3 py-2.5" data-testid={`upload-${file.name}`}>
+    <li className="rounded-lg border bg-card px-3 py-2.5" data-testid={`upload-${file.name}`}>
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold text-foreground">
+          <p className="truncate font-medium text-foreground">
             {status === "added" ? <Link to={`/video/${item.id}`} className="hover:underline">{title}</Link> : title}
           </p>
-          <p className="truncate text-sm text-muted-foreground">
+          <p className="truncate text-xs text-muted-foreground">
             {[file.name, formatSize(file.size), length].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <span className={`flex shrink-0 items-center gap-1 text-sm font-bold tabular-nums ${isProblem ? "text-destructive" : "text-muted-foreground"}`}>
+        <span className={`flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums ${isProblem ? "text-destructive" : "text-muted-foreground"}`}>
           {status === "added" && <CheckCircle2 className="h-4 w-4" />}
           {isProblem && <XCircle className="h-4 w-4" />}
           {statusText(item)}
@@ -48,7 +48,7 @@ function UploadRow({ item, onRetry }: { item: UploadItem; onRetry: () => void })
         )}
       </div>
       {(status === "uploading" || status === "saving") && (
-        <Progress value={progress * 100} aria-label={`Upload progress for ${title}`} className="mt-2 h-2" />
+        <Progress value={progress * 100} aria-label={`Upload progress for ${title}`} className="mt-2 h-1" />
       )}
       {error && <p className="mt-1.5 text-sm text-destructive">{error}</p>}
     </li>
@@ -64,14 +64,14 @@ export default function AddVideosPage() {
 
   return (
     <div className="mx-auto max-w-2xl animate-fade-in">
-      <Link to="/dashboard" className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-foreground hover:underline">
+      <Link to="/dashboard" className="inline-flex h-9 items-center gap-1 text-muted-foreground transition-colors hover:text-foreground mb-2">
         <ArrowLeft className="h-4 w-4" /> Manage
       </Link>
-      <h1 className="mb-4 font-display text-3xl leading-none text-foreground">Add several videos</h1>
+      <h1 className="mb-4 text-xl font-semibold tracking-tight text-foreground">Add several videos</h1>
 
-      <label className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-input bg-card px-4 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-secondary">
-        <Upload className="mb-1 h-7 w-7 text-primary" />
-        <span className="text-lg font-bold text-foreground">Choose videos</span>
+      <label className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-input bg-card px-4 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-secondary">
+        <Upload className="mb-1 h-6 w-6 text-primary" />
+        <span className="text-base font-semibold text-foreground">Choose videos</span>
         <span className="text-sm text-muted-foreground">mp4, webm, ogg or mov, up to {VIDEO_MAX_LABEL} each</span>
         <input
           type="file"

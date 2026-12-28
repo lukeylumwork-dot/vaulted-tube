@@ -9,7 +9,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Edit2, Files, Save, Trash2, X } from "lucide-react";
+import { Clapperboard, Plus, Edit2, Files, Save, Trash2, X } from "lucide-react";
+import { CatalogError, CatalogLoading, StateMessage } from "@/components/CatalogStates";
 import ManageItems from "@/components/ManageItems";
 import PickerField from "@/components/PickerField";
 import VideoCard from "@/components/VideoCard";
@@ -192,13 +193,13 @@ export default function DashboardPage() {
   };
 
   if (mode === "list") {
-    if (loading) return <div className="py-20 text-center text-muted-foreground">Loading catalog…</div>;
-  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
+    if (loading) return <CatalogLoading />;
+    if (error) return <CatalogError onRetry={() => void reload()} />;
 
-  return (
+    return (
       <div className="animate-fade-in">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-4">
-          <h1 className="font-display text-3xl leading-none text-foreground">Manage Catalog</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">Manage Catalog</h1>
           {tab === "videos" && (
             <div className="flex gap-2">
               <Button asChild variant="outline" size="sm">
@@ -212,14 +213,19 @@ export default function DashboardPage() {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="mb-3 h-auto w-full justify-start gap-1 rounded-none border-b-2 border-primary bg-transparent p-0 text-foreground">
+          <TabsList className="mb-4 h-auto w-full justify-start gap-5 rounded-none border-b bg-transparent p-0">
             {[["videos", "Videos"], ["performers", "Performers"], ["tags", "Tags"], ["collections", "Collections"]].map(([value, label]) => (
-              <TabsTrigger key={value} value={value} className="rounded-b-none rounded-t-md px-1.5 py-2 text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none min-[360px]:px-2.5 sm:px-4">{label}</TabsTrigger>
+              <TabsTrigger key={value} value={value} className="-mb-px h-11 rounded-none border-b-2 border-transparent px-0 hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none">{label}</TabsTrigger>
             ))}
           </TabsList>
 
           <TabsContent value="videos">
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-x-3 gap-y-4">
+            {videos.length === 0 && (
+              <StateMessage icon={Clapperboard} title="No videos yet">
+                <Button asChild><Link to="/dashboard/upload">Add videos</Link></Button>
+              </StateMessage>
+            )}
+            <div className="media-grid">
               {videos.map((v) => (
                 <div key={v.id} className="relative group">
                   <VideoCard video={v} />
@@ -227,9 +233,9 @@ export default function DashboardPage() {
                     onClick={(e) => { e.preventDefault(); startEdit(v); }}
                     aria-label={`Edit ${v.title}`}
                     data-testid={`edit-video-${v.id}`}
-                    className="absolute top-2 left-2 p-1.5 rounded-sm bg-accent opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                    className="absolute left-1 top-1 flex h-9 w-9 items-center justify-center rounded-sm bg-background/80 text-foreground opacity-0 transition hover:bg-background hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                   >
-                    <Edit2 className="h-3.5 w-3.5 text-accent-foreground" />
+                    <Edit2 className="h-4 w-4" />
                   </button>
                 </div>
               ))}
@@ -247,25 +253,25 @@ export default function DashboardPage() {
   return (
     <div className="max-w-2xl mx-auto animate-fade-in">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="font-display text-3xl leading-none text-foreground">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {mode === "edit" ? "Edit Item" : "Add New Item"}
         </h1>
         <Button variant="ghost" size="sm" aria-label="Close" onClick={resetForm}><X className="h-4 w-4" /></Button>
       </div>
 
-      <div className="space-y-5 rounded-lg bg-card p-4 sm:p-6">
+      <div className="space-y-5 rounded-lg border bg-card p-4 sm:p-6">
         <div>
-          <label className="text-sm font-bold text-foreground mb-1 block">Title *</label>
+          <label className="mb-1 block font-medium text-foreground">Title *</label>
           <Input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} className="bg-secondary h-10" />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-sm font-bold text-foreground mb-1 block">Duration (min)</label>
+            <label className="mb-1 block font-medium text-foreground">Duration (min)</label>
             <Input type="number" min="0" step="any" value={form.duration} onChange={(e) => setForm((p) => ({ ...p, duration: e.target.value }))} className="bg-secondary h-10" />
           </div>
           <div>
-            <label className="text-sm font-bold text-foreground mb-1 block">Rating (1-5)</label>
+            <label className="mb-1 block font-medium text-foreground">Rating (1-5)</label>
             <Input type="number" min="1" max="5" value={form.rating} onChange={(e) => setForm((p) => ({ ...p, rating: e.target.value }))} className="bg-secondary h-10" />
           </div>
         </div>
@@ -275,7 +281,7 @@ export default function DashboardPage() {
         <PickerField label="Collections" kind="collection" items={collections} selected={form.collections} onToggle={(id) => toggleArrayItem("collections", id)} onCreate={addCollection} />
 
         <div>
-          <label className="text-sm font-bold text-foreground mb-1 block">Video</label>
+          <label className="mb-1 block font-medium text-foreground">Video</label>
           <Input value={form.videoUrl} onChange={(e) => setForm((p) => ({ ...p, videoUrl: e.target.value }))} placeholder="External URL (https://example.com/video.mp4) — or upload below" className="bg-secondary h-10" />
           <div className="mt-2">
             <label htmlFor="video-file" className="text-xs text-muted-foreground block mb-1">Upload video file (mp4/webm/ogg/mov, up to {VIDEO_MAX_LABEL})</label>
@@ -285,7 +291,7 @@ export default function DashboardPage() {
         </div>
 
         <div>
-          <label className="text-sm font-bold text-foreground mb-1 block">Thumbnail URL</label>
+          <label className="mb-1 block font-medium text-foreground">Thumbnail URL</label>
           <Input value={form.thumbnailUrl} onChange={(e) => setForm((p) => ({ ...p, thumbnailUrl: e.target.value }))} placeholder="https://... or upload below" className="bg-secondary h-10" />
           <div className="mt-2">
             <label className="text-xs text-muted-foreground block mb-1">Upload thumbnail image (jpg/png/webp)</label>
@@ -295,7 +301,7 @@ export default function DashboardPage() {
         </div>
 
         <div>
-          <label className="text-sm font-bold text-foreground mb-1 block">Notes</label>
+          <label className="mb-1 block font-medium text-foreground">Notes</label>
           <Textarea value={form.notes} onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))} className="bg-secondary" rows={2} />
         </div>
 

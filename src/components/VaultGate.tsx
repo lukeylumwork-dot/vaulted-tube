@@ -14,8 +14,8 @@ const fetchIsVaultOwner = async () => {
 function Notice({ message, action, onAction }: { message: string; action?: string; onAction?: () => void }) {
   return (
     <main className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4 text-center">
-      <Wordmark lit className="h-auto w-72" />
-      <p className="text-foreground">{message}</p>
+      <Wordmark className="h-auto w-56" />
+      <p role="status" className="text-muted-foreground">{message}</p>
       {action && <Button variant="outline" onClick={onAction}>{action}</Button>}
     </main>
   );

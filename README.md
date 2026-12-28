@@ -68,11 +68,13 @@ Two private Supabase Storage buckets are created by migrations. Only the owner c
 
 ## Look and feel
 
-One theme: a black page, white text, neon yellow (`#ffe600`) for the logo, buttons and the selected tab, and electric blue (`#4db8ff`) for links and focus rings.
+One dark theme: deep charcoal surfaces, cyan for main actions and selected items, violet as a small second accent. Yellow is only for the logo, star ratings and favourites.
 
-- Colours are CSS variables in `src/index.css`. Tailwind reads them in `tailwind.config.ts`.
-- Text on yellow, blue or red is always black. White text on them is too faint to read.
-- The logo is `src/components/art/Wordmark.tsx`. Use flat yellow in bars and small places. Use `lit` (yellow neon inside blue) only on black and at 240px or wider, such as the sign-in screen. The browser tab icon is the V mark, in `public/favicon.svg` and `public/favicon.ico`.
-- Each kind of item has its own object: videos are printed posters, performers are skateboard decks, collections are burned CDs, tags are coloured labels.
-- All artwork is original SVG in `src/components/art/`. The graphic an item gets is picked from its id (`src/lib/artSeed.ts`), so it never changes.
-- Fonts are self-hosted in `src/assets/fonts/` with their licence: Barlow Condensed (headings) and Barlow (text).
+- Colours are CSS variables in `src/index.css`. Tailwind reads them in `tailwind.config.ts`. Don't write colour values in components.
+- Text on cyan, yellow or red is dark. White text on them is too faint to read.
+- The font is Inter, self-hosted in `src/assets/fonts/` with its licence. Body text is 14px, metadata 12px, headings 16 to 20px. Only the featured video's title is larger.
+- Corners are 12px (`rounded-lg`), or 8px (`rounded-sm`) for small controls inside a card. Spacing follows Tailwind's 4px steps. Transitions are 200ms.
+- Video thumbnails are 16:9. Use the `media-grid` class for grids and `CategoryRow` for scrolling rows, so cards keep one size.
+- A video, tag or collection with no picture gets a poster of its own name (`src/components/art/ThumbArt.tsx`). The style is picked from its id (`src/lib/artSeed.ts`), so it never changes.
+- Loading, empty, error and not-found screens come from `src/components/CatalogStates.tsx`.
+- The logo is `src/components/art/Wordmark.tsx`, always flat yellow. The browser tab icon is the V mark, in `public/favicon.svg` and `public/favicon.ico`.

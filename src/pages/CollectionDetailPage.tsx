@@ -1,40 +1,39 @@
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FolderOpen } from "lucide-react";
 import { useCatalog } from "@/context/CatalogContext";
 import VideoCard from "@/components/VideoCard";
-import DiscArt from "@/components/art/DiscArt";
+import { CatalogError, CatalogLoading, StateMessage } from "@/components/CatalogStates";
 
 export default function CollectionDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { videos, performers, tags, collections } = useCatalog();
-  const collection = collections.find((c) => c.id === id);
+  const { videos, collections, loading, error, reload } = useCatalog();
+  const collection = collections.find((item) => item.id === id);
 
-  if (!collection) {
-    return <div className="text-center py-20 text-muted-foreground">Collection not found</div>;
-  }
+  if (loading) return <CatalogLoading />;
+  if (error) return <CatalogError onRetry={() => void reload()} />;
+  if (!collection) return <StateMessage icon={FolderOpen} title="Collection not found" text="It may have been renamed or deleted." />;
 
-  const collectionVideos = videos.filter((v) => v.collections.includes(collection.id));
+  const items = videos.filter((video) => video.collections.includes(collection.id));
 
   return (
     <div className="animate-fade-in">
-      <Link to="/collections" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
+      <Link to="/collections" className="inline-flex h-9 items-center gap-1 text-muted-foreground transition-colors hover:text-foreground mb-2">
         <ArrowLeft className="h-4 w-4" /> Collections
       </Link>
 
-      <div className="flex items-center gap-4 mb-6">
-        <DiscArt className="relative h-24 shrink-0" />
-        <div>
-          <h1 className="font-display text-4xl leading-tight text-foreground">{collection.name}</h1>
-          <p className="text-sm text-muted-foreground">{collection.description}</p>
-          <p className="text-xs text-muted-foreground mt-1">{collectionVideos.length} items • Created {collection.createdAt}</p>
-        </div>
-      </div>
+      <h1 className="text-xl font-semibold tracking-tight text-foreground">{collection.name}</h1>
+      {collection.description && <p className="max-w-prose text-muted-foreground">{collection.description}</p>}
+      <p className="mb-4 mt-1 text-xs text-muted-foreground">
+        {items.length} {items.length === 1 ? "item" : "items"}, created {collection.createdAt}
+      </p>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-        {collectionVideos.map((v) => (
-          <VideoCard key={v.id} video={v} />
-        ))}
-      </div>
+      {items.length > 0 ? (
+        <div className="media-grid">
+          {items.map((video) => <VideoCard key={video.id} video={video} />)}
+        </div>
+      ) : (
+        <StateMessage icon={FolderOpen} title="No items in this collection yet" text="Add videos to it in Manage." />
+      )}
     </div>
   );
 }

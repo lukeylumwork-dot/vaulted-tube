@@ -3,7 +3,6 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import Boulevard, { Street } from "@/components/art/Boulevard";
 import Wordmark from "@/components/art/Wordmark";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -12,14 +11,12 @@ const errorText = (error: unknown, fallback: string) => (error instanceof Error 
 
 function SignInFrame({ message, children }: { message: string; children: React.ReactNode }) {
   return (
-    <main className="relative min-h-screen overflow-hidden flex flex-col items-center justify-center gap-6 px-4 pb-24">
-      <Boulevard />
-      <Street />
-      <h1 className="relative">
-        <Wordmark lit className="h-auto w-[min(92vw,520px)]" />
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 px-4 py-12">
+      <h1>
+        <Wordmark className="h-auto w-56" />
       </h1>
-      <div className="relative w-full max-w-sm space-y-4 rounded-lg border border-border bg-card p-5">
-        <p className="text-foreground">{message}</p>
+      <div className="w-full max-w-sm space-y-4 rounded-lg border bg-card p-6">
+        <p className="text-muted-foreground">{message}</p>
         {children}
       </div>
     </main>
@@ -67,11 +64,11 @@ export default function SignInScreen() {
   return (
     <SignInFrame message="This vault is private. Sign in to continue.">
       {linkFailed && (
-        <p role="alert" className="text-sm font-bold text-destructive">That link has expired or was already used. Ask for a new one below.</p>
+        <p role="alert" className="font-medium text-destructive">That link has expired or was already used. Ask for a new one below.</p>
       )}
       <form onSubmit={handleLogin} className="space-y-3">
         <div>
-          <label htmlFor="sign-in-email" className="mb-1 block text-sm font-bold text-foreground">Email</label>
+          <label htmlFor="sign-in-email" className="mb-1 block font-medium text-foreground">Email</label>
           <Input
             id="sign-in-email"
             value={email}
@@ -82,7 +79,7 @@ export default function SignInScreen() {
           />
         </div>
         <div>
-          <label htmlFor="sign-in-password" className="mb-1 block text-sm font-bold text-foreground">Password</label>
+          <label htmlFor="sign-in-password" className="mb-1 block font-medium text-foreground">Password</label>
           <Input
             id="sign-in-password"
             value={password}
@@ -92,7 +89,7 @@ export default function SignInScreen() {
             className="h-11 bg-secondary"
           />
         </div>
-        <Button className="h-11 w-full text-base" disabled={busy || !email.trim() || !password} type="submit">Login</Button>
+        <Button className="h-11 w-full" disabled={busy || !email.trim() || !password} type="submit">Login</Button>
         <Button className="w-full" variant="ghost" disabled={busy} type="button" onClick={() => void handlePasswordLink()}>Set or reset password</Button>
       </form>
     </SignInFrame>
@@ -125,7 +122,7 @@ export function NewPasswordScreen({ email }: { email?: string }) {
         {/* Lets password managers save the new password against the right account. */}
         <input type="email" name="email" autoComplete="username" value={email ?? ""} readOnly hidden />
         <div>
-          <label htmlFor="new-password" className="mb-1 block text-sm font-bold text-foreground">New password</label>
+          <label htmlFor="new-password" className="mb-1 block font-medium text-foreground">New password</label>
           <Input
             id="new-password"
             value={password}
@@ -135,9 +132,9 @@ export function NewPasswordScreen({ email }: { email?: string }) {
             type="password"
             className="h-11 bg-secondary"
           />
-          <p id="new-password-hint" className="mt-1 text-sm text-muted-foreground">At least {MIN_PASSWORD_LENGTH} characters.</p>
+          <p id="new-password-hint" className="mt-1 text-xs text-muted-foreground">At least {MIN_PASSWORD_LENGTH} characters.</p>
         </div>
-        <Button className="h-11 w-full text-base" disabled={busy || password.length < MIN_PASSWORD_LENGTH} type="submit">Save password</Button>
+        <Button className="h-11 w-full" disabled={busy || password.length < MIN_PASSWORD_LENGTH} type="submit">Save password</Button>
       </form>
     </SignInFrame>
   );

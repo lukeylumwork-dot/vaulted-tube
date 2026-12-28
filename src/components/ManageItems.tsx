@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Edit2, Merge, Trash2 } from "lucide-react";
+import { Edit2, FolderOpen, Merge, Tag, Trash2, Users } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { StateMessage } from "@/components/CatalogStates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCatalog } from "@/context/CatalogContext";
@@ -16,6 +17,8 @@ interface Item { id: string; name: string }
 
 // What goes for good along with the name, so the warnings can say so.
 const LOST_DETAILS = { performer: "any notes on that profile", tag: "", collection: "its description" };
+
+const EMPTY_ICON = { performer: Users, tag: Tag, collection: FolderOpen };
 
 const countLabel = (count: number) => `${count} ${count === 1 ? "video" : "videos"}`;
 
@@ -107,7 +110,7 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
     return `${countLabel(count)} will move to "${target?.name}". "${item.name}" is then deleted${lost && `, along with ${lost}`}. You can't undo this.`;
   };
 
-  if (!items.length) return <p className="py-10 text-center text-sm text-muted-foreground">No {kind}s yet.</p>;
+  if (!items.length) return <StateMessage icon={EMPTY_ICON[kind]} title={`No ${kind}s yet`} text="Add one while editing a video." />;
 
   return (
     <>
@@ -130,8 +133,8 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
               </form>
             ) : (
               <>
-                <span className="flex-1 min-w-0 break-words text-sm font-bold leading-tight text-foreground min-[360px]:text-base">{item.name}</span>
-                <span className="text-sm text-muted-foreground whitespace-nowrap mr-1">{countLabel(videoCount(item.id))}</span>
+                <span className="flex-1 min-w-0 break-words font-medium leading-tight text-foreground">{item.name}</span>
+                <span className="whitespace-nowrap text-xs text-muted-foreground mr-1">{countLabel(videoCount(item.id))}</span>
                 <Button variant="ghost" size="icon" disabled={isBusy} onClick={() => { setRenaming(item); setNewName(item.name); }} aria-label={`Rename ${item.name}`} title="Rename" className="h-9 w-9">
                   <Edit2 className="h-4 w-4" />
                 </Button>
@@ -155,7 +158,7 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
           </AlertDialogHeader>
           {dialog?.action === "merge" && (
             <div>
-              <label htmlFor="merge-target" className="text-sm font-bold text-foreground mb-1 block">Merge into</label>
+              <label htmlFor="merge-target" className="mb-1 block font-medium text-foreground">Merge into</label>
               <select
                 id="merge-target"
                 value={targetId}

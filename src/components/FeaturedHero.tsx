@@ -1,55 +1,55 @@
 import { Link } from "react-router-dom";
-import { Play } from "lucide-react";
-import Boulevard, { Street } from "@/components/art/Boulevard";
+import { Heart, Info, Play } from "lucide-react";
 import Thumbnail from "@/components/Thumbnail";
 import StarRating from "@/components/StarRating";
+import { Button } from "@/components/ui/button";
+import { useCatalog } from "@/context/CatalogContext";
 import { useThumbnailSrc } from "@/hooks/useSignedMedia";
 import { formatDuration } from "@/lib/catalogApi";
 import { Video } from "@/types";
 
-const POST = "absolute top-full h-[60vh] w-2.5 bg-secondary";
-
-/** The featured video on a roadside billboard, its details on a road sign. */
+/** The featured video: its picture fades into the page, with its details and a play button beside it. */
 export default function FeaturedHero({ video, performerNames }: { video: Video; performerNames: string }) {
+  const { toggleFavorite } = useCatalog();
   const thumbnailSrc = useThumbnailSrc(video);
+  const canPlay = Boolean(video.videoUrl || video.videoStoragePath);
 
   return (
-    <Link id="featured" to={`/video/${video.id}`} className="group relative mx-[calc(50%-50vw)] block overflow-hidden scroll-mt-[calc(var(--header-h)+3.5rem)]">
-      <Boulevard />
-      <div className="relative mx-auto grid max-w-6xl items-end gap-x-14 gap-y-5 px-5 pb-20 pt-10 sm:px-8 md:min-h-[clamp(440px,60vh,600px)] md:grid-cols-[1.15fr_1fr] md:pb-32">
-        <div className="relative">
-          <span className={`${POST} left-[12%] hidden md:block`} />
-          <span className={`${POST} right-[12%] hidden md:block`} />
-          <div className="relative aspect-video overflow-hidden rounded-sm border-4 border-primary bg-card">
-            <Thumbnail videoId={video.id} src={thumbnailSrc} />
-            <span className="absolute bottom-3 right-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-200 group-hover:scale-110">
-              <Play className="ml-0.5 h-7 w-7 fill-current" />
-            </span>
-          </div>
+    <section aria-label="Featured video" className="relative overflow-hidden rounded-lg border bg-card">
+      <div className="relative aspect-video md:absolute md:inset-y-0 md:right-0 md:aspect-auto md:w-[68%] md:[mask-image:linear-gradient(to_right,transparent,black_40%)]">
+        <Thumbnail videoId={video.id} title={video.title} src={thumbnailSrc} />
+      </div>
+      <div className="relative flex flex-col items-start justify-end gap-3 p-4 md:min-h-[clamp(320px,34vw,480px)] md:w-[42%] md:p-8">
+        <span className="-rotate-2 border border-foreground/20 bg-background px-2 py-1 text-xs font-black uppercase leading-none text-foreground">
+          Featured
+        </span>
+        <h2 className="line-clamp-3 text-2xl font-black leading-tight tracking-tight text-foreground lg:text-4xl">{video.title}</h2>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+          <StarRating rating={video.rating} starClass="h-4 w-4" />
+          <span className="tabular-nums">{formatDuration(video.duration)}</span>
+          {performerNames && <span className="text-foreground">{performerNames}</span>}
         </div>
-
-        <div className="relative flex flex-col items-end">
-          <span className={`${POST} left-1/2 -ml-1`} />
-          <span className="relative -mb-1 mr-3 rounded-t-md border-2 border-b-0 border-foreground bg-background px-4 pb-1.5 pt-1 text-sm font-bold text-foreground">
-            Featured
-          </span>
-          <div className="relative w-full rounded-lg bg-background p-1.5 text-foreground">
-            <div className="space-y-3 rounded-md border-2 border-foreground px-5 py-4">
-              <h2 className="line-clamp-3 font-display text-4xl leading-none sm:text-5xl lg:text-6xl">
-                {video.title}
-              </h2>
-              <p className="flex items-baseline justify-between gap-4 text-lg font-semibold leading-tight">
-                <span>{performerNames}</span>
-                <span className="shrink-0 tabular-nums">{formatDuration(video.duration)}</span>
-              </p>
-              <span className="inline-flex">
-                <StarRating rating={video.rating} starClass="h-4 w-4" />
-              </span>
-            </div>
-          </div>
+        {video.notes && <p className="hidden max-w-prose text-muted-foreground md:line-clamp-2">{video.notes}</p>}
+        <div className="mt-1 flex gap-2">
+          <Button asChild size="lg" className="px-6">
+            {/* The whole panel opens the video */}
+            <Link to={`/video/${video.id}`} state={{ play: canPlay }} aria-label={`${canPlay ? "Play" : "Open"} ${video.title}`} className="after:absolute after:inset-0">
+              {canPlay ? <Play className="fill-current" /> : <Info />}
+              {canPlay ? "Play" : "Open"}
+            </Link>
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            className="relative h-11 w-11"
+            aria-label={`Favorite ${video.title}`}
+            aria-pressed={video.isFavorite}
+            onClick={() => void toggleFavorite(video.id)}
+          >
+            <Heart className={video.isFavorite ? "fill-brand text-brand" : ""} />
+          </Button>
         </div>
       </div>
-      <Street />
-    </Link>
+    </section>
   );
 }

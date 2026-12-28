@@ -1,26 +1,35 @@
 import { Link } from "react-router-dom";
-import DiscArt from "@/components/art/DiscArt";
+import { Layers } from "lucide-react";
+import Thumbnail from "@/components/Thumbnail";
+import { useCatalog } from "@/context/CatalogContext";
+import { useThumbnailSrc } from "@/hooks/useSignedMedia";
+import { coverVideo } from "@/lib/cover";
 import { Collection } from "@/types";
 
-interface Props {
-  collection: Collection;
-  count: number;
-  wide?: boolean;
-}
+/** A collection as a stack, with a picture from one of its videos, or its name as a poster, on top. */
+export default function CollectionCard({ collection, detailed = false }: { collection: Collection; detailed?: boolean }) {
+  const { videos } = useCatalog();
+  const items = videos.filter((video) => video.collections.includes(collection.id));
+  const coverSrc = useThumbnailSrc(coverVideo(items));
 
-/** A collection as a mix CD: name on the sleeve, disc slides out on hover. */
-export default function CollectionCard({ collection, count, wide = false }: Props) {
   return (
-    <Link to={`/collection/${collection.id}`} className={`group block rounded-md ${wide ? "col-span-2" : ""}`}>
-      <div className={`relative overflow-hidden rounded-sm bg-secondary ${wide ? "aspect-[2.5/1]" : "aspect-video"}`}>
-        <DiscArt className="absolute right-[-14%] top-1/2 h-[112%] -translate-y-1/2 transition-transform duration-300 ease-out group-hover:-translate-x-3 group-hover:rotate-45" />
-        <div className="absolute inset-y-0 left-0 flex w-[62%] flex-col justify-center gap-1 bg-card px-3">
-          <h3 className={`font-display leading-tight text-foreground line-clamp-2 break-words ${wide ? "text-xl sm:text-2xl" : "text-base"}`}>
-            {collection.name}
-          </h3>
-          <p className="text-xs text-muted-foreground">{count} {count === 1 ? "item" : "items"}</p>
-        </div>
+    <Link to={`/collection/${collection.id}`} className="group block rounded-lg">
+      <span aria-hidden="true" className="mx-3 block h-1.5 rounded-t-md bg-secondary transition-colors group-hover:bg-accent" />
+      <div className="relative aspect-video overflow-hidden rounded-lg bg-card">
+        <Thumbnail videoId={collection.id} title={collection.name} src={coverSrc} />
+        <span className="absolute inset-0 rounded-lg border border-foreground/10 transition-colors group-hover:border-primary" />
+        <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded bg-background/85 px-1 text-xs font-medium leading-5 tabular-nums text-foreground">
+          <Layers aria-hidden="true" className="h-3 w-3" />
+          {items.length} {items.length === 1 ? "item" : "items"}
+        </span>
       </div>
+      <h3 className="mt-2 truncate font-medium text-foreground transition-colors group-hover:text-primary">{collection.name}</h3>
+      {detailed && (
+        <>
+          {collection.description && <p className="line-clamp-2 text-xs text-muted-foreground">{collection.description}</p>}
+          <p className="text-xs text-muted-foreground">Created {collection.createdAt}</p>
+        </>
+      )}
     </Link>
   );
 }

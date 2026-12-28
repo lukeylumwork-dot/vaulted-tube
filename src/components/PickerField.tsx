@@ -47,7 +47,7 @@ export default function PickerField({ label, kind, items, selected, onToggle, on
 
   return (
     <div>
-      <label className="text-sm font-bold text-foreground mb-1 block">{label}</label>
+      <label className="mb-1 block font-medium text-foreground">{label}</label>
       <div className="flex flex-wrap gap-1.5">
         {items.map((item) => (
           <button
@@ -57,11 +57,11 @@ export default function PickerField({ label, kind, items, selected, onToggle, on
             data-testid={`${kind}-toggle-${item.id}`}
             aria-pressed={selected.includes(item.id)}
             onClick={() => onToggle(item.id)}
-            className="rounded-full"
+            className="rounded-sm"
           >
             <Badge
               variant={selected.includes(item.id) ? "default" : "outline"}
-              className="cursor-pointer px-3 py-1 text-sm font-semibold pointer-events-none"
+              className="cursor-pointer px-3 py-1.5 pointer-events-none"
             >
               {item.name}
             </Badge>

@@ -6,21 +6,17 @@ import VideoCard from "@/components/VideoCard";
 import CollectionCard from "@/components/CollectionCard";
 import FeaturedHero from "@/components/FeaturedHero";
 import { Link } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
+import { Clapperboard } from "lucide-react";
+import PerformerSortMenu, { type PerformerSort } from "@/components/PerformerSortMenu";
+import { CatalogError, CatalogLoading, StateMessage } from "@/components/CatalogStates";
+import { Button } from "@/components/ui/button";
 
-type PerformerSort = "items-desc" | "items-asc" | "a-z" | "z-a";
-
-const performerSortLabels: Record<PerformerSort, string> = {
-  "items-desc": "Most Items",
-  "items-asc": "Fewest Items",
-  "a-z": "A – Z",
-  "z-a": "Z – A",
-};
+// Stops a section's heading hiding under the top bar and the section tabs
+const ANCHOR = "scroll-mt-[calc(var(--header-h)+3.5rem)]";
 
 export default function HomePage() {
   const { videos, performers, tags, collections, loading, error, reload } = useCatalog();
   const [performerSort, setPerformerSort] = useState<PerformerSort>("items-desc");
-  const [sortOpen, setSortOpen] = useState(false);
 
   const recentlyAdded = [...videos].sort((a, b) => b.dateAdded.localeCompare(a.dateAdded)).slice(0, 12);
   const favorites = videos.filter((v) => v.isFavorite);
@@ -53,15 +49,18 @@ export default function HomePage() {
 
   const featured = topRated[0];
 
+  const hasFavorites = favorites.length > 0;
+  const hasPerformers = performers.length > 0;
+  const hasCollections = collections.length > 0;
   const sections = useMemo(() => [
-    { id: "featured", label: "Featured" },
-    { id: "recent", label: "Recently Added" },
-    { id: "favorites", label: "Favorites" },
-    { id: "top-rated", label: "Top Rated" },
-    { id: "performers", label: "Performers" },
-    { id: "collections", label: "Collections" },
-    { id: "browse", label: "Browse All" },
-  ], []);
+    { id: "featured", label: "Featured", show: true },
+    { id: "recent", label: "Recently Added", show: true },
+    { id: "favorites", label: "Favorites", show: hasFavorites },
+    { id: "top-rated", label: "Top Rated", show: true },
+    { id: "performers", label: "Performers", show: hasPerformers },
+    { id: "collections", label: "Collections", show: hasCollections },
+    { id: "browse", label: "Browse All", show: true },
+  ].filter((section) => section.show), [hasFavorites, hasPerformers, hasCollections]);
 
   const [activeSection, setActiveSection] = useState("featured");
   const railRef = useRef<HTMLDivElement>(null);
@@ -86,7 +85,7 @@ export default function HomePage() {
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [sections]);
+  }, [sections, loading]);
 
   // Auto-scroll rail to keep active button visible
   useEffect(() => {
@@ -98,156 +97,116 @@ export default function HomePage() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  if (loading) {
-    return <div className="py-20 text-center text-muted-foreground">Loading catalog…</div>;
-  }
-
-  if (error) {
-    return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
-  }
+  if (loading) return <CatalogLoading featured />;
+  if (error) return <CatalogError onRetry={() => void reload()} />;
 
   if (!videos.length) {
-    return <div className="py-20 text-center text-muted-foreground">Your catalog is empty. Add your first video in Manage Catalog.</div>;
+    return (
+      <StateMessage icon={Clapperboard} title="No videos yet" text="Videos you add show up here.">
+        <Button asChild><Link to="/dashboard/upload">Add videos</Link></Button>
+      </StateMessage>
+    );
   }
 
   return (
     <div>
-      {/* Discovery Rail */}
-      <div className="mx-[calc(50%-50vw)] -mt-4 sticky top-[var(--header-h)] z-30">
-        <div className="bg-background">
-          <div ref={railRef} className="mx-auto max-w-[1800px] flex items-center gap-1 px-4 py-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
-            {sections.map((s) => (
-              <button
-                key={s.id}
-                data-section={s.id}
-                onClick={() => scrollToSection(s.id)}
-                className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-bold transition-colors ${
-                  activeSection === s.id
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-secondary"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+      {/* Section tabs */}
+      <div className="sticky top-[var(--header-h)] z-30 mx-[calc(50%-50vw)] -mt-4 border-b bg-background">
+        <div ref={railRef} className="mx-auto flex max-w-[1800px] items-center gap-5 overflow-x-auto px-4" style={{ scrollbarWidth: "none" }}>
+          {sections.map((s) => (
+            <button
+              key={s.id}
+              data-section={s.id}
+              onClick={() => scrollToSection(s.id)}
+              aria-current={activeSection === s.id ? "true" : undefined}
+              className={`h-11 shrink-0 whitespace-nowrap border-b-2 font-medium transition-colors focus-visible:-outline-offset-2 ${
+                activeSection === s.id
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Hero / Featured */}
       {featured && (
-        <FeaturedHero
-          video={featured}
-          performerNames={featured.performers.map((id) => performers.find((p) => p.id === id)?.name).filter(Boolean).join(", ")}
-        />
+        <div id="featured" className={`mt-4 ${ANCHOR}`}>
+          <FeaturedHero
+            video={featured}
+            performerNames={featured.performers.map((id) => performers.find((p) => p.id === id)?.name).filter(Boolean).join(", ")}
+          />
+        </div>
       )}
 
-      {/* Content rows with scroll targets */}
-      <div id="recent" className="mt-8 scroll-mt-[calc(var(--header-h)+3.5rem)]">
-          <CategoryRow title="Recently Added" videos={recentlyAdded} variant="featured" />
+      <div id="recent" className={`mt-6 ${ANCHOR}`}>
+        <CategoryRow title="Recently Added" videos={recentlyAdded} large />
       </div>
 
-      <div id="favorites" className="mt-10 scroll-mt-[calc(var(--header-h)+3.5rem)]">
+      {hasFavorites && (
+        <div id="favorites" className={`mt-6 ${ANCHOR}`}>
           <CategoryRow title="Favorites" videos={favorites} />
+        </div>
+      )}
+
+      <div id="top-rated" className={`mt-6 ${ANCHOR}`}>
+        <CategoryRow title="Top Rated" videos={topRated} />
       </div>
 
-      <div id="top-rated" className="mt-10 scroll-mt-[calc(var(--header-h)+3.5rem)]">
-          <CategoryRow title="Top Rated" videos={topRated} variant="compact" />
-      </div>
-
-      <div id="performers" className="mt-12 scroll-mt-[calc(var(--header-h)+3.5rem)]">
-          <section>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-3">
-                <h2 className="font-display text-3xl leading-none text-foreground">Performers</h2>
-                <span className="text-sm text-muted-foreground tabular-nums">
-                  {sortedPerformers.length}
-                </span>
+      {hasPerformers && (
+        <section id="performers" className={`mt-6 ${ANCHOR}`}>
+          <SectionHeading title="Performers" count={sortedPerformers.length}>
+            <PerformerSortMenu value={performerSort} onChange={setPerformerSort} />
+            <ViewAll to="/performers" />
+          </SectionHeading>
+          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 py-1" style={{ scrollbarWidth: "none" }}>
+            {performers.map((p) => (
+              <div key={p.id} className="w-28 shrink-0">
+                <PerformerCard performer={p} />
               </div>
-              <div className="flex items-center gap-2.5">
-                {/* Sort dropdown */}
-                <div className="relative">
-                  <button
-                    onClick={() => setSortOpen(!sortOpen)}
-                    className="flex items-center gap-1 px-2 py-1 rounded-md text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    {performerSortLabels[performerSort]}
-                    <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${sortOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {sortOpen && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setSortOpen(false)} />
-                      <div className="absolute right-0 top-full mt-1 z-20 min-w-[130px] rounded-md border border-border bg-popover shadow-md py-1">
-                        {(Object.keys(performerSortLabels) as PerformerSort[]).map((key) => (
-                          <button
-                            key={key}
-                            onClick={() => { setPerformerSort(key); setSortOpen(false); }}
-                            className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
-                              performerSort === key
-                                ? "bg-accent font-bold text-accent-foreground"
-                                : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                            }`}
-                          >
-                            {performerSortLabels[key]}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-                <Link to="/performers" className="text-sm font-bold text-link underline underline-offset-2 hover:no-underline">View all</Link>
-              </div>
-            </div>
-            <div className="flex gap-4 overflow-x-auto pt-2 pb-1" style={{ scrollbarWidth: "none" }}>
-              {performers.map((p) => (
-                <div
-                  key={p.id}
-                  className="w-[104px] flex-shrink-0"
-                >
-                  <PerformerCard performer={p} />
-                </div>
-              ))}
-            </div>
-          </section>
-      </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <div id="collections" className="mt-12 scroll-mt-[calc(var(--header-h)+3.5rem)]">
-          <section>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-3">
-                <h2 className="font-display text-3xl leading-none text-foreground">Collections</h2>
-                <span className="text-sm text-muted-foreground tabular-nums">
-                  {collections.length}
-                </span>
-              </div>
-              <Link to="/collections" className="text-sm font-bold text-link underline underline-offset-2 hover:no-underline">View all</Link>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
-              {collections.map((col, idx) => (
-                // First item spans 2 columns for asymmetry
-                <CollectionCard
-                  key={col.id}
-                  collection={col}
-                  count={videos.filter((v) => v.collections.includes(col.id)).length}
-                  wide={idx === 0}
-                />
-              ))}
-            </div>
-          </section>
-      </div>
+      {hasCollections && (
+        <section id="collections" className={`mt-6 ${ANCHOR}`}>
+          <SectionHeading title="Collections" count={collections.length}>
+            <ViewAll to="/collections" />
+          </SectionHeading>
+          <div className="media-grid">
+            {collections.map((col) => <CollectionCard key={col.id} collection={col} />)}
+          </div>
+        </section>
+      )}
 
-      <div id="browse" className="mt-12 scroll-mt-[calc(var(--header-h)+3.5rem)]">
-          <section>
-            <div className="flex items-center gap-3 mb-3">
-              <h2 className="font-display text-3xl leading-none text-foreground">Browse All</h2>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-x-3 gap-y-4">
-              {videos.map((v) => (
-                <VideoCard key={v.id} video={v} />
-              ))}
-            </div>
-          </section>
-      </div>
+      <section id="browse" className={`mt-6 ${ANCHOR}`}>
+        <SectionHeading title="Browse All" count={videos.length} />
+        <div className="media-grid">
+          {videos.map((v) => <VideoCard key={v.id} video={v} />)}
+        </div>
+      </section>
     </div>
+  );
+}
+
+function SectionHeading({ title, count, children }: { title: string; count: number; children?: React.ReactNode }) {
+  return (
+    <div className="mb-2 flex h-9 items-center justify-between">
+      <div className="flex items-baseline gap-2">
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
+        <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
+      </div>
+      <div className="flex items-center">{children}</div>
+    </div>
+  );
+}
+
+function ViewAll({ to }: { to: string }) {
+  return (
+    <Button asChild variant="ghost" size="sm" className="text-primary hover:text-primary">
+      <Link to={to}>View all</Link>
+    </Button>
   );
 }
