@@ -302,7 +302,7 @@ export default function DashboardPage() {
           <Input value={form.videoUrl} onChange={(e) => setForm((p) => ({ ...p, videoUrl: e.target.value }))} placeholder="External URL (https://example.com/video.mp4) — or upload below" className="bg-secondary h-10" />
           <div className="mt-2">
             <label htmlFor="video-file" className="text-xs text-muted-foreground block mb-1">Upload video file (mp4/webm/ogg/mov, up to {VIDEO_MAX_LABEL})</label>
-            <Input id="video-file" type="file" accept={VIDEO_ACCEPT} disabled={isUploadingVideo} onChange={(e) => void handleVideoFileUpload(e.target)} className="bg-secondary" />
+            <Input id="video-file" type="file" accept={VIDEO_ACCEPT} disabled={isUploadingVideo || isUploadingThumbnail} onChange={(e) => void handleVideoFileUpload(e.target)} className="bg-secondary" />
           </div>
           {form.videoStoragePath ? <p className="text-xs text-muted-foreground mt-1">Hosted file: {form.videoStoragePath}{form.videoUrl.trim() ? " (external URL takes precedence)" : ""}</p> : null}
         </div>

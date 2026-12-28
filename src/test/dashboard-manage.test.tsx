@@ -213,4 +213,18 @@ describe("uploading one video file", () => {
     expect(await screen.findByText("Hosted file: owner/v2-1.mp4")).toBeInTheDocument();
     expect(thumbnail.make).not.toHaveBeenCalled();
   });
+
+  it("doesn't take another video while the thumbnail is being made", async () => {
+    let finish!: (picture: File) => void;
+    uploadVideo.mockResolvedValue({ path: "owner/v2-1.mp4" });
+    thumbnail.make.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    await openEditForm();
+    chooseFile(10);
+    expect(await screen.findByRole("button", { name: "Adding thumbnail..." })).toBeDisabled();
+    expect(screen.getByLabelText(/upload video file/i)).toBeDisabled();
+
+    await act(async () => finish(new File(["x"], "thumbnail.jpg", { type: "image/jpeg" })));
+    expect(await screen.findByRole("button", { name: "Update" })).toBeEnabled();
+    expect(screen.getByLabelText(/upload video file/i)).toBeEnabled();
+  });
 });
