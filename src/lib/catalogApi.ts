@@ -165,6 +165,19 @@ export async function addMissingThumbnail(videoId: string, path: string) {
   return Boolean(data?.length);
 }
 
+/** Saves a video's length if it has none. Returns false, changing nothing, when it already has one. */
+export async function addMissingDuration(videoId: string, seconds: number) {
+  await requireAuthUserId();
+  const { data, error } = await supabase
+    .from("videos")
+    .update({ duration_seconds: seconds })
+    .eq("id", videoId)
+    .eq("duration_seconds", 0)
+    .select("id");
+  if (error) throw error;
+  return Boolean(data?.length);
+}
+
 export async function createPerformer(name: string): Promise<Performer> {
   const ownerId = await requireAuthUserId();
   const { data, error } = await supabase

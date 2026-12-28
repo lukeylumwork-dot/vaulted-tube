@@ -1,5 +1,6 @@
 import { FaceFinder, loadFaceFinder } from "@/lib/faceFinder";
 import { scoreFrame } from "@/lib/frameScore";
+import { whileVisible } from "@/lib/pageVisibility";
 
 const OPEN_TIMEOUT_MS = 20_000;
 const SEEK_TIMEOUT_MS = 15_000;
@@ -114,11 +115,7 @@ const toGrey = (picture: HTMLCanvasElement) => {
   return { data, width, height };
 };
 
-/**
- * Picks a thumbnail from the last third of a video: a large, sharp face turned to
- * the camera if there is one, otherwise the sharpest well-lit frame.
- */
-export async function makeThumbnail(source: File | string, signal?: AbortSignal): Promise<File> {
+async function pickThumbnail(source: File | string, signal?: AbortSignal): Promise<File> {
   // A thumbnail without face finding is better than none.
   const faceFinder = loadFaceFinder().catch(() => null);
   const video = await openVideo(source);
@@ -146,3 +143,11 @@ export async function makeThumbnail(source: File | string, signal?: AbortSignal)
     video.close();
   }
 }
+
+/**
+ * Picks a thumbnail from the last third of a video: a large, sharp face turned to
+ * the camera if there is one, otherwise the sharpest well-lit frame. Waits while
+ * the tab is hidden.
+ */
+export const makeThumbnail = (source: File | string, signal?: AbortSignal) =>
+  whileVisible(() => pickThumbnail(source, signal), signal);

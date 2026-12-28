@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { videos } from "@/data/mockData";
-import { addMissingThumbnail, createCollection, createTag, deleteVideo, formatDuration } from "@/lib/catalogApi";
+import { addMissingDuration, addMissingThumbnail, createCollection, createTag, deleteVideo, formatDuration } from "@/lib/catalogApi";
 
 const getUserMock = vi.fn();
 const deleteResult = vi.fn();
@@ -14,7 +14,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     from: (table: string) => ({
       delete: () => ({ eq: (_column: string, id: string) => ({ select: () => deleteResult(table, id) }) }),
       update: (row: Record<string, unknown>) => ({
-        eq: (_id: string, id: string) => ({ is: (first: string) => ({ is: (second: string) => ({ select: () => updateResult(table, row, id, [first, second]) }) }) }),
+        eq: (_id: string, id: string) => ({ eq: (column: string, value: number) => ({ select: () => updateResult(table, row, id, [column, value]) }), is: (first: string) => ({ is: (second: string) => ({ select: () => updateResult(table, row, id, [first, second]) }) }) }),
       }),
       insert: (row: Record<string, unknown>) => ({ select: () => ({ single: () => insertMock(table, row) }) }),
     }),
@@ -62,6 +62,15 @@ describe("addMissingThumbnail", () => {
     await expect(addMissingThumbnail("v", "owner/v.jpg")).resolves.toBe(true);
     expect(updateResult).toHaveBeenCalledWith("videos", { thumbnail_storage_path: "owner/v.jpg" }, "v", ["thumbnail_url", "thumbnail_storage_path"]);
     await expect(addMissingThumbnail("v", "owner/v.jpg")).resolves.toBe(false);
+  });
+});
+
+describe("addMissingDuration", () => {
+  it("only fills a video whose length is 0", async () => {
+    updateResult.mockResolvedValueOnce({ data: [{ id: "v" }], error: null }).mockResolvedValueOnce({ data: [], error: null });
+    await expect(addMissingDuration("v", 95)).resolves.toBe(true);
+    expect(updateResult).toHaveBeenCalledWith("videos", { duration_seconds: 95 }, "v", ["duration_seconds", 0]);
+    await expect(addMissingDuration("v", 95)).resolves.toBe(false);
   });
 });
 

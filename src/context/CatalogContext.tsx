@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { Video, Performer, Tag, Collection, ItemKind, VIDEO_FIELD } from "@/types";
-import { addMissingThumbnail, createCollection, createPerformer, createTag, deleteItem, deleteVideo, fetchCatalogData, mergeItems, renameItem, upsertVideo } from "@/lib/catalogApi";
+import { addMissingDuration, addMissingThumbnail, createCollection, createPerformer, createTag, deleteItem, deleteVideo, fetchCatalogData, mergeItems, renameItem, upsertVideo } from "@/lib/catalogApi";
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
@@ -17,6 +17,8 @@ interface CatalogContextType {
   addVideo: (video: Video) => Promise<void>;
   /** Resolves to false when the video already has a thumbnail, which is then kept. */
   fillThumbnail: (id: string, path: string) => Promise<boolean>;
+  /** Resolves to false when the video already has a length, which is then kept. */
+  fillDuration: (id: string, seconds: number) => Promise<boolean>;
   removeVideo: (video: Video) => Promise<{ filesRemoved: boolean }>;
   addPerformer: (name: string) => Promise<Performer>;
   addTag: (name: string) => Promise<Tag>;
@@ -79,6 +81,12 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     return filled;
   }, []);
 
+  const fillDuration = useCallback(async (id: string, seconds: number) => {
+    const filled = await addMissingDuration(id, seconds);
+    if (filled) setVideos((prev) => prev.map((v) => (v.id === id ? { ...v, duration: seconds } : v)));
+    return filled;
+  }, []);
+
   const removeVideo = useCallback(async (video: Video) => {
     const result = await deleteVideo(video);
     setVideos((prev) => prev.filter((v) => v.id !== video.id));
@@ -135,7 +143,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     dropItem(kind, id);
   }, [dropItem]);
 
-  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, updateVideo, addVideo, fillThumbnail, removeVideo, addPerformer, addTag, addCollection, renameCatalogItem, mergeCatalogItems, removeCatalogItem }}>{children}</CatalogContext.Provider>;
+  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, updateVideo, addVideo, fillThumbnail, fillDuration, removeVideo, addPerformer, addTag, addCollection, renameCatalogItem, mergeCatalogItems, removeCatalogItem }}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

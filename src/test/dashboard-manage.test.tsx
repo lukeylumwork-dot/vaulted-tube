@@ -26,6 +26,9 @@ vi.mock("@/lib/videoStorage", async (importOriginal) => ({
   uploadVideoFileInChunks: uploadVideo,
 }));
 
+const readLength = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/videoFileInfo", () => ({ readVideoDuration: readLength }));
+
 const thumbnail = vi.hoisted(() => ({ make: vi.fn(), upload: vi.fn() }));
 vi.mock("@/lib/videoFrames", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/videoFrames")>()),
@@ -55,6 +58,7 @@ const confirmDelete = async () => {
 beforeEach(() => {
   Object.values(api).forEach((mock) => mock.mockReset());
   uploadVideo.mockReset();
+  readLength.mockReset().mockResolvedValue(95);
   thumbnail.make.mockReset().mockResolvedValue(new File(["x"], "thumbnail.jpg"));
   thumbnail.upload.mockReset().mockResolvedValue({ path: "owner/v2-1.jpg" });
   api.fetchCatalogData.mockResolvedValue({ videos, performers, tags, collections, userPreferences: null });
@@ -203,6 +207,16 @@ describe("uploading one video file", () => {
     expect(await screen.findByText("Hosted file: owner/v2-1.jpg")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
     await waitFor(() => expect(api.upsertVideo).toHaveBeenCalledWith(expect.objectContaining({ thumbnailStoragePath: "owner/v2-1.jpg" })));
+  });
+
+  it("fills in the exact length when the video has none", async () => {
+    api.fetchCatalogData.mockResolvedValue({ videos: videos.map((v) => ({ ...v, duration: 0 })), performers, tags, collections, userPreferences: null });
+    uploadVideo.mockResolvedValue({ path: "owner/v2-1.mp4" });
+    await openEditForm();
+    chooseFile(10);
+    expect(await screen.findByText("Hosted file: owner/v2-1.jpg")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(api.upsertVideo).toHaveBeenCalledWith(expect.objectContaining({ duration: 95 })));
   });
 
   it("keeps a thumbnail the owner set", async () => {

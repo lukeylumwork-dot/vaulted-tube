@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import { randomPlaceholderColor } from "@/lib/colors";
+import { unlessHidden } from "@/lib/pageVisibility";
 import { uploadThumbnailForVideo } from "@/lib/thumbnailStorage";
 import { readVideoDuration, titleFromFileName } from "@/lib/videoFileInfo";
 import { makeThumbnail } from "@/lib/videoFrames";
@@ -27,8 +28,10 @@ export interface UploadItem {
 /** What a file has finished so far, so a retry doesn't repeat it. */
 interface UploadState extends UploadProgressState {
   uploaded?: boolean;
+  /** Null when the length can't be read. */
+  duration: Promise<number | null>;
   /** Null when no picture could be taken from the file. */
-  thumbnail?: Promise<File | null>;
+  thumbnail: Promise<File | null>;
   thumbnailPath?: string;
 }
 
@@ -48,12 +51,14 @@ const isSameFile = (a: File, b: File) => a.name === b.name && a.size === b.size 
 
 /** Lives above the pages, so uploads carry on while the owner browses the site. */
 export function UploadQueueProvider({ children }: { children: React.ReactNode }) {
-  const { addVideo } = useCatalog();
+  const { addVideo, fillDuration, fillThumbnail } = useCatalog();
   const [items, setItems] = useState<UploadItem[]>([]);
   // The upload loop outlives renders, so it reads the list from here.
   const itemsRef = useRef<UploadItem[]>([]);
   const uploads = useRef(new Map<string, UploadState>());
   const running = useRef(false);
+  const lastDuration = useRef<Promise<unknown>>(Promise.resolve());
+  const lastThumbnail = useRef<Promise<unknown>>(Promise.resolve());
   const abort = useRef<AbortController | null>(null);
 
   const update = useCallback((change: (current: UploadItem[]) => UploadItem[]) => {
@@ -65,19 +70,30 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
     update((current) => current.map((item) => (item.id === id ? { ...item, ...changes } : item)));
   }, [update]);
 
+  /**
+   * Reads lengths and thumbnails as soon as files are chosen, one file at a time,
+   * without waiting for the uploads: the browser can't open them once the owner
+   * switches to another tab. A video is still worth adding without either.
+   */
+  const prepare = useCallback((item: UploadItem, signal: AbortSignal) => {
+    const duration = lastDuration.current.then(() => readVideoDuration(item.file, signal)).catch(() => null);
+    const thumbnail = lastThumbnail.current.then(() => makeThumbnail(item.file, signal)).catch(() => null);
+    lastDuration.current = duration;
+    lastThumbnail.current = thumbnail;
+    void duration.then((seconds) => patch(item.id, { duration: seconds }));
+    uploads.current.set(item.id, { duration, thumbnail });
+  }, [patch]);
+
   const processItem = useCallback(async (item: UploadItem, signal: AbortSignal) => {
-    const state = uploads.current.get(item.id) ?? {};
-    uploads.current.set(item.id, state);
+    const state = uploads.current.get(item.id)!;
+    const storeThumbnail = async (picture: File | null) => {
+      if (picture && !state.thumbnailPath) {
+        state.thumbnailPath = await uploadThumbnailForVideo(item.id, picture).then(({ path }) => path, () => undefined);
+      }
+      return state.thumbnailPath;
+    };
     try {
       patch(item.id, { status: "uploading", error: undefined });
-      let duration = item.duration;
-      if (duration === undefined) {
-        duration = await readVideoDuration(item.file);
-        patch(item.id, { duration });
-      }
-
-      // Runs while the file uploads. A video is still worth adding without a thumbnail.
-      state.thumbnail ??= makeThumbnail(item.file, signal).catch(() => null);
 
       // A retry after a failed save must not upload the whole file again.
       if (!state.uploaded) {
@@ -90,10 +106,10 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
       }
 
       patch(item.id, { status: "saving", progress: 1 });
-      const thumbnail = await state.thumbnail;
-      if (thumbnail && !state.thumbnailPath) {
-        state.thumbnailPath = await uploadThumbnailForVideo(item.id, thumbnail).then(({ path }) => path, () => undefined);
-      }
+      // With the tab hidden these may not be ready for hours, so the video is saved first and they follow.
+      const duration = await unlessHidden(state.duration);
+      const picture = await unlessHidden(state.thumbnail);
+      if (picture) await storeThumbnail(picture);
       await addVideo({
         id: item.id,
         title: item.title,
@@ -110,12 +126,29 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
         thumbnailStoragePath: state.thumbnailPath,
       });
       uploads.current.delete(item.id);
-      patch(item.id, { status: "added", thumbnailFailed: !state.thumbnailPath });
+      patch(item.id, { status: "added", thumbnailFailed: picture !== undefined && !state.thumbnailPath });
+
+      // If saving either of these fails, "Fill in missing" on the Manage page can still do it.
+      if (duration === undefined) {
+        void state.duration
+          .then((seconds) => { if (seconds && !signal.aborted) return fillDuration(item.id, seconds); })
+          .catch(() => undefined);
+      }
+      if (picture === undefined) {
+        void state.thumbnail
+          .then(async (late) => {
+            if (signal.aborted) return;
+            const path = await storeThumbnail(late);
+            if (path) await fillThumbnail(item.id, path);
+            else patch(item.id, { thumbnailFailed: true });
+          })
+          .catch(() => patch(item.id, { thumbnailFailed: true }));
+      }
     } catch (error) {
       const message = (error as { message?: string } | null)?.message || "Something went wrong.";
       patch(item.id, { status: "failed", error: message });
     }
-  }, [addVideo, patch]);
+  }, [addVideo, fillDuration, fillThumbnail, patch]);
 
   const run = useCallback(async () => {
     const signal = abort.current?.signal;
@@ -129,6 +162,7 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
   }, [processItem]);
 
   const addFiles = useCallback((files: File[]) => {
+    const known = new Set(itemsRef.current.map((item) => item.id));
     update((current) => {
       const added = [...current];
       for (const file of files) {
@@ -145,8 +179,10 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
       }
       return added;
     });
+    const signal = abort.current?.signal;
+    if (signal) itemsRef.current.filter((item) => item.status === "waiting" && !known.has(item.id)).forEach((item) => prepare(item, signal));
     void run();
-  }, [run, update]);
+  }, [prepare, run, update]);
 
   const retry = useCallback((id?: string) => {
     update((current) => current.map((item) => (

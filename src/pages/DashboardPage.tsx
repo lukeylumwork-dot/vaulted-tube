@@ -12,13 +12,14 @@ import {
 import { Plus, Edit2, Files, Save, Trash2, X } from "lucide-react";
 import FramePicker from "@/components/FramePicker";
 import ManageItems from "@/components/ManageItems";
-import MissingThumbnails from "@/components/MissingThumbnails";
+import MissingDetails from "@/components/MissingDetails";
 import PickerField from "@/components/PickerField";
 import VideoCard from "@/components/VideoCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { randomPlaceholderColor } from "@/lib/colors";
 import { uploadThumbnailForVideo } from "@/lib/thumbnailStorage";
+import { readVideoDuration } from "@/lib/videoFileInfo";
 import { makeThumbnail } from "@/lib/videoFrames";
 import { uploadVideoFileInChunks, VIDEO_ACCEPT, VIDEO_MAX_LABEL, videoRejectionReason } from "@/lib/videoStorage";
 
@@ -152,13 +153,21 @@ export default function DashboardPage() {
       if (rejected) throw new Error(rejected);
       videoUpload.current = upload;
       setVideoProgress(0);
+      const length = readVideoDuration(file, upload.signal).catch(() => null);
       const uploaded = await uploadVideoFileInChunks(videoId, file, {
         state: {},
         onProgress: (fraction) => { if (!upload.signal.aborted) setVideoProgress(fraction); },
         signal: upload.signal,
       });
+      const seconds = await length;
       if (upload.signal.aborted) return;
-      setForm((prev) => ({ ...prev, videoStoragePath: uploaded.path, videoUrl: "" }));
+      setForm((prev) => ({
+        ...prev,
+        videoStoragePath: uploaded.path,
+        videoUrl: "",
+        // Two decimals are enough to keep the exact seconds.
+        duration: seconds && !parseFloat(prev.duration) ? String(Math.round(seconds / 0.6) / 100) : prev.duration,
+      }));
       toast({ title: "Video uploaded", description: "The hosted file will be used for playback." });
       setVideoProgress(null);
       if (!form.thumbnailUrl.trim() && !form.thumbnailStoragePath) await addAutomaticThumbnail(videoId, file, upload.signal);
@@ -241,7 +250,7 @@ export default function DashboardPage() {
           </TabsList>
 
           <TabsContent value="videos">
-            <MissingThumbnails />
+            <MissingDetails />
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-x-3 gap-y-4">
               {videos.map((v) => (
                 <div key={v.id} className="relative group">
