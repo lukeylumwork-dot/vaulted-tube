@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { randomPlaceholderColor } from "@/lib/colors";
 import { THUMBNAILS_BUCKET } from "@/lib/thumbnailStorage";
 import { VIDEOS_BUCKET } from "@/lib/videoStorage";
-import { Collection, Performer, Tag, UserPreferences, Video } from "@/types";
+import { Collection, ItemKind, Performer, Tag, UserPreferences, Video } from "@/types";
 
 const NEW_TAG_CATEGORY = "Category";
 
@@ -181,6 +181,77 @@ export async function createCollection(name: string): Promise<Collection> {
     .single();
   if (error) throw error;
   return mapCollection(data as CollectionRow);
+}
+
+const ITEM_TABLES = {
+  performer: { table: "performers", links: "video_performers", column: "performer_id" },
+  tag: { table: "tags", links: "video_tags", column: "tag_id" },
+  collection: { table: "collections", links: "collection_videos", column: "collection_id" },
+} as const;
+
+/** Asks the database, because the loaded catalog can hold fewer videos than exist. */
+export async function countItemVideos(kind: ItemKind, id: string) {
+  // The three link tables have the same shape, so one stands in for the types.
+  const { count, error } = await supabase
+    .from(ITEM_TABLES[kind].links as "video_performers")
+    .select("video_id", { count: "exact", head: true })
+    .eq(ITEM_TABLES[kind].column as "performer_id", id);
+  if (error) throw error;
+  if (count === null) throw new Error("Could not count the videos.");
+  return count;
+}
+
+// As with deleteVideo, a change blocked by the database rules returns no rows
+// rather than an error.
+export async function renameItem(kind: ItemKind, id: string, name: string) {
+  await requireAuthUserId();
+  const { data, error } = await supabase.from(ITEM_TABLES[kind].table).update({ name }).eq("id", id).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error(`This ${kind} could not be renamed. It may already be gone.`);
+}
+
+/** Deletes a performer, tag or collection. The database unlinks its videos; the videos stay. */
+export async function deleteItem(kind: ItemKind, id: string) {
+  await requireAuthUserId();
+  const { data, error } = await supabase.from(ITEM_TABLES[kind].table).delete().eq("id", id).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error(`This ${kind} could not be deleted. It may already be gone.`);
+}
+
+/**
+ * Moves every video from one item to another, then deletes the first. The links
+ * are copied before anything is deleted, so a failure part-way loses nothing
+ * and the merge can be run again.
+ */
+export async function mergeItems(kind: ItemKind, sourceId: string, targetId: string) {
+  if (sourceId === targetId) throw new Error(`Choose two different ${kind}s to merge.`);
+  const ownerId = await requireAuthUserId();
+  const links = ITEM_TABLES[kind].links as "video_performers";
+  const column = ITEM_TABLES[kind].column as "performer_id";
+
+  // The API caps how many rows one request returns, so read until none are left.
+  const videoIds: string[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from(links)
+      .select("video_id")
+      .eq(column, sourceId)
+      .order("video_id")
+      .range(videoIds.length, videoIds.length + 999);
+    if (error) throw error;
+    if (!data?.length) break;
+    videoIds.push(...data.map((link) => link.video_id));
+  }
+
+  if (videoIds.length) {
+    const { error } = await supabase.from(links).upsert(
+      videoIds.map((videoId) => ({ video_id: videoId, [column]: targetId, owner_id: ownerId })),
+      { onConflict: `video_id,${column}`, ignoreDuplicates: true },
+    );
+    if (error) throw error;
+  }
+
+  await deleteItem(kind, sourceId);
 }
 
 /**
