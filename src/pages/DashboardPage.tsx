@@ -9,8 +9,10 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Plus, Edit2, Save, Trash2, X } from "lucide-react";
+import ManageItems from "@/components/ManageItems";
 import PickerField from "@/components/PickerField";
 import VideoCard from "@/components/VideoCard";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { randomPlaceholderColor } from "@/lib/colors";
 import { uploadThumbnailForVideo } from "@/lib/thumbnailStorage";
@@ -20,6 +22,7 @@ export default function DashboardPage() {
   const { videos, performers, tags, collections, loading, error, reload, addVideo, updateVideo, removeVideo, addPerformer, addTag, addCollection } = useCatalog();
   const { toast } = useToast();
   const [mode, setMode] = useState<"list" | "add" | "edit">("list");
+  const [tab, setTab] = useState("videos");
   const [editingVideo, setEditingVideo] = useState<Video | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -163,26 +166,41 @@ export default function DashboardPage() {
       <div className="animate-fade-in">
         <div className="flex items-center justify-between mb-4">
           <h1 className="font-display text-3xl leading-none text-foreground">Manage Catalog</h1>
-          <Button size="sm" onClick={() => setMode("add")} >
-            <Plus className="h-4 w-4" /> Add Item
-          </Button>
+          {tab === "videos" && (
+            <Button size="sm" onClick={() => setMode("add")}>
+              <Plus className="h-4 w-4" /> Add Item
+            </Button>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-x-3 gap-y-4">
-          {videos.map((v) => (
-            <div key={v.id} className="relative group">
-              <VideoCard video={v} />
-              <button
-                onClick={(e) => { e.preventDefault(); startEdit(v); }}
-                aria-label={`Edit ${v.title}`}
-                data-testid={`edit-video-${v.id}`}
-                className="absolute top-2 left-2 p-1.5 rounded-sm bg-accent opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-              >
-                <Edit2 className="h-3.5 w-3.5 text-accent-foreground" />
-              </button>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="mb-3 h-auto w-full justify-start gap-1 rounded-none border-b-2 border-foreground bg-transparent p-0 text-foreground">
+            {[["videos", "Videos"], ["performers", "Performers"], ["tags", "Tags"], ["collections", "Collections"]].map(([value, label]) => (
+              <TabsTrigger key={value} value={value} className="rounded-b-none rounded-t-md px-1.5 py-2 text-sm font-bold data-[state=active]:bg-foreground data-[state=active]:text-white data-[state=active]:shadow-none min-[360px]:px-2.5 sm:px-4">{label}</TabsTrigger>
+            ))}
+          </TabsList>
+
+          <TabsContent value="videos">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-x-3 gap-y-4">
+              {videos.map((v) => (
+                <div key={v.id} className="relative group">
+                  <VideoCard video={v} />
+                  <button
+                    onClick={(e) => { e.preventDefault(); startEdit(v); }}
+                    aria-label={`Edit ${v.title}`}
+                    data-testid={`edit-video-${v.id}`}
+                    className="absolute top-2 left-2 p-1.5 rounded-sm bg-accent opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                  >
+                    <Edit2 className="h-3.5 w-3.5 text-accent-foreground" />
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </TabsContent>
+          <TabsContent value="performers"><ManageItems kind="performer" items={performers} /></TabsContent>
+          <TabsContent value="tags"><ManageItems kind="tag" items={tags} /></TabsContent>
+          <TabsContent value="collections"><ManageItems kind="collection" items={collections} /></TabsContent>
+        </Tabs>
       </div>
     );
   }

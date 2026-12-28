@@ -93,7 +93,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* Catalog notice */}
       <p className="px-4 py-1.5 text-center text-xs text-muted-foreground">
-        Personal media vault — hosted &amp; linked videos with metadata. No explicit content.
+        Personal media vault — hosted &amp; linked videos with metadata.
       </p>
 
       <main className="px-4 py-4 max-w-[1800px] mx-auto animate-fade-in">

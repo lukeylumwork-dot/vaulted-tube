@@ -4,10 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import type { ItemKind } from "@/types";
 
 interface PickerFieldProps {
   label: string;
-  kind: "performer" | "tag" | "collection";
+  kind: ItemKind;
   items: { id: string; name: string }[];
   selected: string[];
   onToggle: (id: string) => void;

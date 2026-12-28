@@ -47,3 +47,8 @@ export interface UserPreferences {
   defaultSort: "dateAdded" | "title" | "rating" | "duration";
   itemsPerRow: number;
 }
+
+export type ItemKind = "performer" | "tag" | "collection";
+
+/** The field on a video that holds its links to each kind of item. */
+export const VIDEO_FIELD = { performer: "performers", tag: "tags", collection: "collections" } as const;
