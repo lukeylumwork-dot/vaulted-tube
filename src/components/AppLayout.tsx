@@ -46,30 +46,29 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-background">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-50 h-[var(--header-h)] bg-background">
-        <div className="flex h-[calc(100%-8px)] flex-wrap items-center gap-x-3 px-3 sm:px-4 lg:flex-nowrap lg:gap-x-5">
-          <Link to="/" className="shrink-0">
-            <Wordmark className="h-6 w-auto lg:h-7" />
+      <header className="sticky top-0 z-50 h-[var(--header-h)] border-b bg-background">
+        <div className="mx-auto flex h-full max-w-[1800px] flex-wrap items-center gap-x-3 px-4 lg:flex-nowrap lg:gap-x-6">
+          <Link to="/" className="shrink-0 rounded-sm">
+            <Wordmark className="h-5 w-auto lg:h-6" />
           </Link>
 
-          <form onSubmit={handleSearch} className="min-w-0 flex-1 lg:max-w-md">
+          <form onSubmit={handleSearch} role="search" className="min-w-0 flex-1 lg:order-2 lg:ml-auto lg:max-w-sm">
             <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search titles, performers, tags..."
+                placeholder="Search"
                 aria-label="Search"
-                className="h-9 pl-8 bg-secondary"
+                className="h-9 border-border bg-secondary pl-9"
               />
             </div>
           </form>
 
-          <Button variant="outline" size="sm" className="shrink-0 lg:order-last" onClick={() => void handleLogout()} disabled={authBusy}>
+          <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground lg:order-last" onClick={() => void handleLogout()} disabled={authBusy}>
             Logout
           </Button>
-          <nav className="flex w-full items-center justify-between gap-1 lg:ml-auto lg:w-auto">
+          <nav aria-label="Main" className="flex w-full items-center gap-1 lg:w-auto">
             {navItems.map((item) => {
               const isActive = location.pathname === item.to || (item.to !== "/" && location.pathname.startsWith(item.to));
               return (
@@ -77,8 +76,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   key={item.to}
                   to={item.to}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex flex-1 flex-col items-center gap-0.5 rounded-md px-1 py-1 text-xs font-bold transition-colors sm:flex-row sm:justify-center sm:gap-1.5 sm:px-3 sm:py-2 lg:text-sm ${
-                    isActive ? "bg-accent text-accent-foreground" : "text-foreground hover:bg-secondary"
+                  className={`flex h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-xs font-medium transition-colors sm:flex-row sm:gap-2 lg:h-9 lg:px-3 lg:text-sm ${
+                    isActive ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                   }`}
                 >
                   <item.icon className="h-4 w-4 shrink-0" />
@@ -88,15 +87,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             })}
           </nav>
         </div>
-        <div className="checker" />
       </header>
 
-      {/* Catalog notice */}
-      <p className="px-4 py-1.5 text-center text-xs text-muted-foreground">
-        Personal media vault — hosted &amp; linked videos with metadata.
-      </p>
-
-      <main className="px-4 py-4 max-w-[1800px] mx-auto animate-fade-in">
+      <main className="mx-auto max-w-[1800px] animate-fade-in px-4 pb-12 pt-4">
         {children}
       </main>
     </div>

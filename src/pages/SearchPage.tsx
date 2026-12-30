@@ -2,12 +2,13 @@ import { useSearchParams } from "react-router-dom";
 import { useMemo } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import VideoCard from "@/components/VideoCard";
-import { Search } from "lucide-react";
+import { SearchX } from "lucide-react";
+import { CatalogError, CatalogLoading, StateMessage } from "@/components/CatalogStates";
 
 export default function SearchPage() {
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q")?.toLowerCase() || "";
-  const { videos, performers, tags, collections, loading, error, reload } = useCatalog();
+  const { videos, performers, tags, loading, error, reload } = useCatalog();
 
   const results = useMemo(() => {
     if (!query) return [];
@@ -24,28 +25,21 @@ export default function SearchPage() {
     });
   }, [query, videos, performers, tags]);
 
-  if (loading) return <div className="py-20 text-center text-muted-foreground">Loading catalog…</div>;
-  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
+  if (loading) return <CatalogLoading />;
+  if (error) return <CatalogError onRetry={() => void reload()} />;
 
   return (
     <div className="animate-fade-in">
-      <div className="flex items-center gap-3 mb-6">
-        <Search className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="font-display text-4xl leading-tight text-foreground">Search Results</h1>
-          <p className="text-sm text-muted-foreground">
-            {results.length} result{results.length !== 1 ? "s" : ""} for "{searchParams.get("q")}"
-          </p>
-        </div>
-      </div>
+      <h1 className="text-xl font-semibold tracking-tight text-foreground">Search results</h1>
+      <p className="mb-4 text-xs text-muted-foreground" role="status">
+        {results.length} result{results.length !== 1 ? "s" : ""} for "{searchParams.get("q")}"
+      </p>
 
       {results.length === 0 ? (
-        <p className="text-muted-foreground text-center py-20">No items match your search.</p>
+        <StateMessage icon={SearchX} title="Nothing matches your search" text="Try a title, a performer's name or a tag." />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {results.map((v) => (
-            <VideoCard key={v.id} video={v} />
-          ))}
+        <div className="media-grid">
+          {results.map((v) => <VideoCard key={v.id} video={v} />)}
         </div>
       )}
     </div>

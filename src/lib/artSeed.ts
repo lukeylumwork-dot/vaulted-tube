@@ -10,17 +10,3 @@ export const artSeed = (id: string) => {
   hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
   return (hash ^ (hash >>> 16)) >>> 0;
 };
-
-export const INK = "#000000";
-
-/** Tag and deck colours. Every `text` colour is readable on its `base`. */
-const STICKER_COLORS = [
-  { base: "#FFE600", text: INK, pop: "#009DFF" },
-  { base: "#009DFF", text: INK, pop: "#FFFFFF" },
-  { base: "#0A4FA3", text: "#FFFFFF", pop: INK },
-  { base: "#FF5C4D", text: INK, pop: "#FFE600" },
-  { base: "#9FD8FF", text: INK, pop: "#FFE600" },
-  { base: "#FFFFFF", text: INK, pop: "#009DFF" },
-];
-
-export const stickerColors = (id: string) => STICKER_COLORS[artSeed(id) % STICKER_COLORS.length];

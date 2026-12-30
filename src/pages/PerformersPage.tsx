@@ -1,42 +1,17 @@
-import { useState, useMemo, ReactNode } from "react";
+import { useState, useMemo } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import PerformerCard from "@/components/PerformerCard";
-import { Search, ChevronDown, X } from "lucide-react";
-import { useScrollFadeIn } from "@/hooks/useScrollFadeIn";
-
-function FadeInSection({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
-  const { ref, isVisible } = useScrollFadeIn(0.1, delay);
-  return (
-    <div
-      ref={ref}
-      style={{
-        opacity: isVisible ? 1 : 0,
-        transform: isVisible ? "translateY(0)" : "translateY(20px)",
-        transition: "opacity 700ms ease-out, transform 700ms ease-out",
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-type SortOption = "items-desc" | "items-asc" | "a-z" | "z-a";
-
-const sortLabels: Record<SortOption, string> = {
-  "items-desc": "Most Items",
-  "items-asc": "Fewest Items",
-  "a-z": "A – Z",
-  "z-a": "Z – A",
-};
-
-
+import PerformerSortMenu, { type PerformerSort } from "@/components/PerformerSortMenu";
+import { Search, Users, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { CatalogError, CatalogLoading, StateMessage } from "@/components/CatalogStates";
 
 export default function PerformersPage() {
   const { videos, performers, loading, error, reload } = useCatalog();
   const allPerformerTags = Array.from(new Set(performers.flatMap((p) => p.tags)));
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortOption>("items-desc");
-  const [sortOpen, setSortOpen] = useState(false);
+  const [sort, setSort] = useState<PerformerSort>("items-desc");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   const hasActiveFilters = selectedTags.length > 0 || query.trim().length > 0;
@@ -86,8 +61,8 @@ export default function PerformersPage() {
     return result;
   }, [sort, selectedTags, query, performersWithCounts]);
 
-  if (loading) return <div className="py-20 text-center text-muted-foreground">Loading catalog…</div>;
-  if (error) return <div className="py-20 text-center"><p className="text-destructive mb-2">Could not load catalog.</p><button className="text-link text-sm underline underline-offset-2 hover:no-underline" onClick={() => reload()}>Try again</button></div>;
+  if (loading) return <CatalogLoading />;
+  if (error) return <CatalogError onRetry={() => void reload()} />;
 
   const toggleTag = (tag: string) => {
     setSelectedTags((prev) =>
@@ -101,117 +76,72 @@ export default function PerformersPage() {
   };
 
   return (
-    <div className="animate-fade-in space-y-5">
-      {/* Header */}
-      <div className="space-y-1">
-        <h1 className="font-display text-4xl leading-tight text-foreground">Performers</h1>
-        <p className="text-xs text-muted-foreground">
-          {filtered.length} of {performersWithCounts.length} performers
-        </p>
+    <div className="animate-fade-in">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground">Performers</h1>
+      <p className="text-xs text-muted-foreground">
+        {filtered.length} of {performersWithCounts.length} performers
+      </p>
+
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search performers"
+            aria-label="Search performers"
+            className="h-9 border-border bg-secondary px-9"
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setQuery("")}
+              className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        <PerformerSortMenu value={sort} onChange={setSort} />
       </div>
 
-      {/* Inline controls — search, tags, sort all in one lightweight bar */}
-      <div className="space-y-2.5">
-        <div className="flex items-center gap-2">
-          {/* Search */}
-          <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search performers…"
-              className="w-full pl-8 pr-8 py-1.5 rounded-md text-sm font-medium bg-secondary border border-input text-foreground placeholder:text-muted-foreground "
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </div>
-
-          {/* Sort */}
-          <div className="relative ml-auto">
-            <button
-              onClick={() => setSortOpen(!sortOpen)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {sortLabels[sort]}
-              <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${sortOpen ? "rotate-180" : ""}`} />
-            </button>
-            {sortOpen && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setSortOpen(false)} />
-                <div className="absolute right-0 top-full mt-1 z-20 min-w-[130px] rounded-md border border-border bg-popover shadow-md py-1">
-                  {(Object.keys(sortLabels) as SortOption[]).map((key) => (
-                    <button
-                      key={key}
-                      onClick={() => { setSort(key); setSortOpen(false); }}
-                      className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
-                        sort === key
-                          ? "bg-accent font-bold text-accent-foreground"
-                          : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                      }`}
-                    >
-                      {sortLabels[key]}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Inline tag chips — subtle, not in a panel */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+      {(allPerformerTags.length > 0 || hasActiveFilters) && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           {allPerformerTags.map((tag) => (
             <button
               key={tag}
+              type="button"
+              aria-pressed={selectedTags.includes(tag)}
               onClick={() => toggleTag(tag)}
-              className={`px-2 py-0.5 rounded-full text-sm font-medium transition-all duration-200 ${
+              className={`h-8 shrink-0 whitespace-nowrap rounded-sm border px-3 text-xs font-medium transition-colors ${
                 selectedTags.includes(tag)
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-foreground hover:bg-accent hover:text-accent-foreground"
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground"
               }`}
             >
               {tag}
             </button>
           ))}
           {hasActiveFilters && (
-            <button
-              onClick={clearAll}
-              className="px-2 py-0.5 rounded-full text-sm font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
-            >
-              <X className="h-2.5 w-2.5" />
-              Clear
-            </button>
+            <Button variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground" onClick={clearAll}>
+              <X /> Clear
+            </Button>
           )}
         </div>
-      </div>
+      )}
 
-      {/* Content grid — the star of the page */}
-      <FadeInSection delay={80}>
-        {filtered.length > 0 ? (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-x-3 gap-y-8 pt-2">
-            {filtered.map((p) => (
-              <PerformerCard key={p.id} performer={p} />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <p className="text-sm text-muted-foreground">No performers found</p>
-            <button
-              onClick={clearAll}
-              className="mt-2 text-xs text-link underline underline-offset-2 hover:no-underline"
-            >
-              Clear filters
-            </button>
-          </div>
-        )}
-      </FadeInSection>
+      {filtered.length > 0 ? (
+        <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(128px,1fr))]">
+          {filtered.map((p) => <PerformerCard key={p.id} performer={p} />)}
+        </div>
+      ) : hasActiveFilters ? (
+        <StateMessage icon={Users} title="No performers found">
+          <Button variant="outline" onClick={clearAll}>Clear filters</Button>
+        </StateMessage>
+      ) : (
+        <StateMessage icon={Users} title="No performers yet" text="Add them to a video in Manage." />
+      )}
     </div>
   );
 }

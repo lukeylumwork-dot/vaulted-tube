@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { Heart } from "lucide-react";
 import { Video } from "@/types";
 import { formatDuration } from "@/lib/catalogApi";
 import { useCatalog } from "@/context/CatalogContext";
 import { useThumbnailSrc } from "@/hooks/useSignedMedia";
+import FavoriteButton from "@/components/FavoriteButton";
 import Thumbnail from "@/components/Thumbnail";
 import StarRating from "@/components/StarRating";
 
@@ -16,39 +16,24 @@ export default function VideoCard({ video }: { video: Video }) {
   const thumbnailSrc = useThumbnailSrc(video);
 
   return (
-    <Link to={`/video/${video.id}`} className="group block rounded-sm">
-      <div className="relative aspect-video overflow-hidden rounded-sm bg-card ring-primary transition-shadow duration-200 ease-out group-hover:ring-2">
-        <Thumbnail videoId={video.id} src={thumbnailSrc} />
-
-        <button
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleFavorite(video.id);
-          }}
-          aria-label={`Favorite ${video.title}`}
-          aria-pressed={video.isFavorite}
-          className={`absolute top-1 right-1 p-1.5 rounded-full bg-background/80 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
-            video.isFavorite ? "" : "opacity-0"
-          }`}
-        >
-          <Heart className={`h-3.5 w-3.5 ${video.isFavorite ? "fill-primary text-primary" : "text-foreground"}`} />
-        </button>
-
-        <span className="absolute bottom-1 left-1 whitespace-nowrap rounded-sm bg-background/80 px-1.5 py-px text-xs font-bold leading-4 text-foreground tabular-nums">
-          {formatDuration(video.duration)}
-        </span>
-      </div>
-
-      <div className="mt-1.5 px-0.5">
-        <h3 className="truncate text-sm font-bold leading-snug text-foreground decoration-2 underline-offset-2 group-hover:underline">
-          {video.title}
-        </h3>
-        <div className="flex flex-wrap items-center justify-between gap-x-2">
-          {primaryTag && <span className="text-xs text-muted-foreground">{primaryTag}</span>}
-          <StarRating rating={video.rating} />
+    <div className="group relative">
+      <Link to={`/video/${video.id}`} className="block rounded-lg">
+        <div className="relative aspect-video overflow-hidden rounded-lg bg-card">
+          <div className="absolute inset-0 transition-transform duration-200 ease-out group-hover:scale-[1.03]">
+            <Thumbnail videoId={video.id} title={video.title} src={thumbnailSrc} />
+          </div>
+          <span className="absolute inset-0 rounded-lg border border-foreground/10 transition-colors group-hover:border-primary" />
+          <span className="absolute bottom-2 right-2 whitespace-nowrap rounded bg-background/85 px-1 text-xs font-medium leading-5 tabular-nums text-foreground">
+            {formatDuration(video.duration)}
+          </span>
         </div>
-      </div>
-    </Link>
+        <h3 className="mt-2 truncate font-medium text-foreground transition-colors group-hover:text-primary">{video.title}</h3>
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs text-muted-foreground">{primaryTag}</span>
+          <StarRating rating={video.rating} compact />
+        </div>
+      </Link>
+      <FavoriteButton name={video.title} pressed={video.isFavorite} onToggle={() => void toggleFavorite(video.id)} className="right-1 top-1" />
+    </div>
   );
 }
