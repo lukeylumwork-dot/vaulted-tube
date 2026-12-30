@@ -1,3 +1,5 @@
+import { whileVisible } from "@/lib/pageVisibility";
+
 /** "beach_day-2003.mp4" becomes "beach day 2003". Dates such as 2003-07-04 keep their hyphens. */
 export const titleFromFileName = (fileName: string) => {
   const name = fileName.replace(/\.[^.]*$/, "").replace(/_+/g, " ").trim();
@@ -9,17 +11,16 @@ export const titleFromFileName = (fileName: string) => {
 
 const READ_TIMEOUT_MS = 10_000;
 
-/** Reads a video's length in whole seconds, or null when the browser can't read the file. */
-export const readVideoDuration = (file: File) =>
+const readOnce = (source: File | string) =>
   new Promise<number | null>((resolve) => {
-    const url = URL.createObjectURL(file);
+    const url = typeof source === "string" ? source : URL.createObjectURL(source);
     const video = document.createElement("video");
 
     const finish = (seconds: number | null) => {
       clearTimeout(timer);
       video.onloadedmetadata = video.ondurationchange = video.onerror = null;
       video.removeAttribute("src");
-      URL.revokeObjectURL(url);
+      if (typeof source !== "string") URL.revokeObjectURL(url);
       resolve(seconds);
     };
     const check = () => {
@@ -37,3 +38,6 @@ export const readVideoDuration = (file: File) =>
     };
     video.src = url;
   });
+
+/** Reads the length of a file or link in whole seconds, or null when the browser can't. Waits while the tab is hidden. */
+export const readVideoDuration = (source: File | string, signal?: AbortSignal) => whileVisible(() => readOnce(source), signal);
