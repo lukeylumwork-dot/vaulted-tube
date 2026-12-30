@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { Video, Performer, Tag, Collection, ItemKind, VIDEO_FIELD } from "@/types";
-import { addMissingDuration, addMissingThumbnail, createCollection, createPerformer, createTag, deleteItem, deleteVideo, fetchCatalogData, mergeItems, renameItem, upsertVideo } from "@/lib/catalogApi";
+import { addMissingDuration, addMissingThumbnail, clearWatchHistory, createCollection, createPerformer, createTag, deleteItem, deleteVideo, fetchCatalogData, mergeItems, renameItem, saveLastWatched, saveWatchLater, upsertVideo } from "@/lib/catalogApi";
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
@@ -13,6 +13,10 @@ interface CatalogContextType {
   error: string | null;
   reload: () => Promise<void>;
   toggleFavorite: (id: string) => Promise<void>;
+  toggleWatchLater: (id: string) => Promise<void>;
+  /** Adds the video to History, or moves it to the top. */
+  markWatched: (id: string) => Promise<void>;
+  clearHistory: () => Promise<void>;
   updateVideo: (video: Video) => Promise<void>;
   addVideo: (video: Video) => Promise<void>;
   /** Resolves to false when the video already has a thumbnail, which is then kept. */
@@ -63,6 +67,30 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     setVideos((prev) => prev.map((v) => (v.id === id ? updated : v)));
     await upsertVideo(updated);
   }, [videos]);
+
+  const toggleWatchLater = useCallback(async (id: string) => {
+    const before = videos.find((v) => v.id === id)?.watchLaterAt;
+    const set = (watchLaterAt?: string) => setVideos((prev) => prev.map((v) => (v.id === id ? { ...v, watchLaterAt } : v)));
+    const next = before ? undefined : new Date().toISOString();
+    set(next);
+    try {
+      await saveWatchLater(id, next ?? null);
+    } catch (e) {
+      set(before);
+      throw e;
+    }
+  }, [videos]);
+
+  const markWatched = useCallback(async (id: string) => {
+    const at = new Date().toISOString();
+    await saveLastWatched(id, at);
+    setVideos((prev) => prev.map((v) => (v.id === id ? { ...v, lastWatchedAt: at } : v)));
+  }, []);
+
+  const clearHistory = useCallback(async () => {
+    await clearWatchHistory();
+    setVideos((prev) => prev.map((v) => (v.lastWatchedAt ? { ...v, lastWatchedAt: undefined } : v)));
+  }, []);
 
   const updateVideo = useCallback(async (video: Video) => {
     setVideos((prev) => prev.map((v) => (v.id === video.id ? video : v)));
@@ -143,7 +171,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     dropItem(kind, id);
   }, [dropItem]);
 
-  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, updateVideo, addVideo, fillThumbnail, fillDuration, removeVideo, addPerformer, addTag, addCollection, renameCatalogItem, mergeCatalogItems, removeCatalogItem }}>{children}</CatalogContext.Provider>;
+  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, toggleWatchLater, markWatched, clearHistory, updateVideo, addVideo, fillThumbnail, fillDuration, removeVideo, addPerformer, addTag, addCollection, renameCatalogItem, mergeCatalogItems, removeCatalogItem }}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

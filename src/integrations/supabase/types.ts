@@ -89,6 +89,8 @@ type PublicTables = {
       video_storage_path: string | null;
       thumbnail_url: string | null;
       thumbnail_storage_path: string | null;
+      watch_later_at: string | null;
+      last_watched_at: string | null;
       created_at: string;
       updated_at: string;
       owner_id: string | null;
@@ -107,6 +109,8 @@ type PublicTables = {
       video_storage_path?: string | null;
       thumbnail_url?: string | null;
       thumbnail_storage_path?: string | null;
+      watch_later_at?: string | null;
+      last_watched_at?: string | null;
       created_at?: string;
       updated_at?: string;
       owner_id?: string | null;
@@ -214,6 +218,7 @@ type PublicTables = {
       display_name: string;
       default_sort: "dateAdded" | "title" | "rating" | "duration";
       items_per_row: number;
+      settings: Json;
       created_at: string;
       updated_at: string;
     };
@@ -222,6 +227,7 @@ type PublicTables = {
       display_name?: string;
       default_sort?: "dateAdded" | "title" | "rating" | "duration";
       items_per_row?: number;
+      settings?: Json;
       created_at?: string;
       updated_at?: string;
     };

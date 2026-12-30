@@ -1,10 +1,12 @@
-import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, User } from "lucide-react";
+import { useParams } from "react-router-dom";
+import { User } from "lucide-react";
 import { useCatalog } from "@/context/CatalogContext";
+import BackLink from "@/components/BackLink";
 import VideoCard from "@/components/VideoCard";
 import PerformerAvatar from "@/components/PerformerAvatar";
 import { Badge } from "@/components/ui/badge";
 import { CatalogError, CatalogLoading, StateMessage } from "@/components/CatalogStates";
+import { videoCount } from "@/lib/format";
 
 export default function PerformerProfilePage() {
   const { id } = useParams<{ id: string }>();
@@ -19,9 +21,7 @@ export default function PerformerProfilePage() {
 
   return (
     <div className="animate-fade-in">
-      <Link to="/" className="inline-flex h-9 items-center gap-1 text-muted-foreground transition-colors hover:text-foreground mb-2">
-        <ArrowLeft className="h-4 w-4" /> Back
-      </Link>
+      <BackLink to="/performers" />
 
       <div className="mb-6 flex items-center gap-4">
         <PerformerAvatar name={performer.name} className="h-20 w-20" />
@@ -31,7 +31,7 @@ export default function PerformerProfilePage() {
             <p className="text-muted-foreground">Also known as {performer.aliases.join(", ")}</p>
           )}
           <p className="text-xs text-muted-foreground">
-            {items.length} {items.length === 1 ? "item" : "items"}
+            {videoCount(items.length)}
           </p>
           {performer.tags.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1">
@@ -48,7 +48,7 @@ export default function PerformerProfilePage() {
           {items.map((video) => <VideoCard key={video.id} video={video} />)}
         </div>
       ) : (
-        <StateMessage icon={User} title="No videos with this performer yet" text="Add videos to it in Manage." />
+        <StateMessage icon={User} title="No videos with this performer yet" text="Add them to a video in the Library." />
       )}
     </div>
   );

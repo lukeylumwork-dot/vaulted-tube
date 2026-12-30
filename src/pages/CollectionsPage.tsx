@@ -13,7 +13,7 @@ export default function CollectionsPage() {
     <div className="animate-fade-in">
       <h1 className="mb-4 text-xl font-semibold tracking-tight text-foreground">Collections</h1>
       {collections.length === 0 ? (
-        <StateMessage icon={FolderOpen} title="No collections yet" text="Make one while editing a video in Manage." />
+        <StateMessage icon={FolderOpen} title="No collections yet" text="Make one while editing a video in the Library." />
       ) : (
         <div className="media-grid">
           {collections.map((collection) => <CollectionCard key={collection.id} collection={collection} detailed />)}

@@ -18,7 +18,10 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
+  /* Dark is the main theme. `dark` on an element keeps it dark in the light theme too:
+     the header, the featured video and anything lying on a cover. */
+  :root,
+  .dark {
     color-scheme: dark;
 
     /* Charcoal surfaces, lightest on top */
@@ -55,16 +58,95 @@
     --border: 220 11% 18%;
     --input: 218 9% 42%;
     --ring: 192 92% 52%;
+  }
 
+  /* The same roles on white. Cyan and yellow are deeper here, or they'd be too faint to read. */
+  .light {
+    color-scheme: light;
+
+    --background: 216 25% 97%;
+    --foreground: 220 20% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 20% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 20% 12%;
+
+    --secondary: 216 18% 91%;
+    --secondary-foreground: 220 20% 12%;
+
+    --muted: 216 18% 91%;
+    --muted-foreground: 218 11% 38%;
+
+    --primary: 192 95% 27%;
+    --primary-foreground: 0 0% 100%;
+
+    --violet: 258 58% 52%;
+    --accent: 256 50% 93%;
+    --accent-foreground: 220 20% 12%;
+
+    --brand: 45 100% 33%;
+
+    --destructive: 4 72% 44%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 216 15% 86%;
+    --input: 218 9% 52%;
+    --ring: 192 95% 27%;
+  }
+
+  :root {
     --radius: 0.75rem;
 
-    /* Two rows on small screens, one on wide */
-    --header-h: 100px;
+    /* Phones: the logo row and the search bar. Wider screens: the main row and the page links. */
+    --header-h: 108px;
+    /* The bar along the bottom of a phone, and nothing on wider screens */
+    --bottom-bar-h: calc(64px + env(safe-area-inset-bottom));
+
+    /* Space at the sides of every page */
+    --page-x: 16px;
+
+    /* Card widths. The Cover size setting changes these. */
+    --card-w: 166px;
+    --card-w-first: 232px;
+    --grid-min: 140px;
+  }
+
+  :root[data-covers="large"] {
+    --card-w: 232px;
+    --card-w-first: 288px;
+    --grid-min: 260px;
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --bottom-bar-h: 0px;
+      --page-x: 24px;
+      --card-w: 186px;
+      --card-w-first: 230px;
+      --grid-min: 170px;
+    }
+
+    :root[data-covers="large"] {
+      --card-w: 256px;
+      --card-w-first: 320px;
+      --grid-min: 240px;
+    }
   }
 
   @media (min-width: 1024px) {
     :root {
-      --header-h: 56px;
+      --page-x: 32px;
+      --card-w: 212px;
+      --card-w-first: 256px;
+      --grid-min: 200px;
+    }
+
+    :root[data-covers="large"] {
+      --card-w: 280px;
+      --card-w-first: 340px;
+      --grid-min: 300px;
     }
   }
 
@@ -102,7 +184,36 @@
   /* 16:9 cards at one steady size, as many as fit */
   .media-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(132px, 20vw, 216px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--grid-min), 100%), 1fr));
     gap: 20px 12px;
+  }
+
+  /* The setting that hides covers until they are pointed at, focused or tapped.
+     Growing the picture keeps its blurred edge out of sight. */
+  .cover-art {
+    transition: filter 200ms, transform 200ms;
+  }
+
+  .cover-art[data-blurred] {
+    filter: blur(var(--cover-blur, 20px));
+    transform: scale(1.2);
+  }
+
+  .group:has(:focus-visible) .cover-art[data-blurred] {
+    filter: none;
+    transform: none;
+  }
+
+  @media (hover: hover) {
+    .group:hover .cover-art[data-blurred] {
+      filter: none;
+      transform: none;
+    }
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
   }
 }
