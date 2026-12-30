@@ -14,6 +14,9 @@ export interface Video {
   videoStoragePath?: string;
   thumbnailUrl?: string;
   thumbnailStoragePath?: string;
+  /** When it was put on the Watch later list. */
+  watchLaterAt?: string;
+  lastWatchedAt?: string;
 }
 
 export interface Performer {
@@ -42,13 +45,14 @@ export interface Collection {
   coverColor: string;
 }
 
-export interface UserPreferences {
-  displayName: string;
-  defaultSort: "dateAdded" | "title" | "rating" | "duration";
-  itemsPerRow: number;
-}
-
 export type ItemKind = "performer" | "tag" | "collection";
+
+/** What each kind is called on screen. Tags are shown as categories. */
+export const ITEM_NAMES = {
+  performer: { one: "performer", many: "performers" },
+  tag: { one: "category", many: "categories" },
+  collection: { one: "collection", many: "collections" },
+} as const;
 
 /** The field on a video that holds its links to each kind of item. */
 export const VIDEO_FIELD = { performer: "performers", tag: "tags", collection: "collections" } as const;

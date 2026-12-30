@@ -58,10 +58,10 @@ Two private Supabase Storage buckets are created by migrations. Only the owner c
 ## Playback and hosting
 
 - A video plays on its detail page when it has either an external `video_url` or a hosted `video_storage_path`. The external URL takes precedence when both are set.
-- The Manage dashboard supports both options per item: paste an external URL, or upload a video file (stored in the `videos` bucket via `src/lib/videoStorage.ts`).
-- **Manage → Add several videos** uploads a batch, one file after another. Titles come from the file names and lengths are read from the files. A failed file can be retried on its own and carries on from where it stopped. Uploads continue while you use other pages, but closing or refreshing the tab ends them.
+- The Library page (`/dashboard`) supports both options per item: paste an external URL, or upload a video file (stored in the `videos` bucket via `src/lib/videoStorage.ts`).
+- **Library → Add several videos** uploads a batch, one file after another. Titles come from the file names and lengths are read from the files. A failed file can be retried on its own and carries on from where it stopped. Uploads continue while you use other pages, but closing or refreshing the tab ends them.
 - The 1GB limit is set in two places that must match: `file_size_limit` on the `videos` bucket, and `VIDEO_MAX_BYTES` in `src/lib/videoStorage.ts`. The project-wide limit in Supabase's Storage Settings must be at least as high.
-- Uploaded videos get a thumbnail automatically: the best of 12 frames from the last third (`src/lib/videoFrames.ts`). A large, sharp face turned to the camera wins, otherwise the sharpest well-lit frame. **Choose a different frame** in the edit form replaces it with any moment, and **Fill in missing thumbnails and lengths** in Manage fills gaps without touching existing values.
+- Uploaded videos get a thumbnail automatically: the best of 12 frames from the last third (`src/lib/videoFrames.ts`). A large, sharp face turned to the camera wins, otherwise the sharpest well-lit frame. **Choose a different frame** in the edit form replaces it with any moment, and **Fill in missing thumbnails and lengths** in the Library fills gaps without touching existing values.
 - Browsers don't open videos in a tab that isn't being looked at, so lengths and thumbnails are read as soon as files are chosen, and anything left waits for the owner to come back to the tab (`src/lib/pageVisibility.ts`). Uploads carry on either way.
 - Frames are read and scored in the browser and only the chosen picture is stored. The face finder (`@vladmandic/face-api`) loads when first needed, and its models are served from `public/face-finder`. It only looks at size, position and direction, never identity.
 - A video linked from another site only allows this if that site sends CORS headers.
@@ -70,15 +70,24 @@ Two private Supabase Storage buckets are created by migrations. Only the owner c
 - External URLs are only as private as the site that hosts them.
 - Seeded starter videos use external CC-BY sample URLs, so playback works before anything is uploaded.
 
+## Settings, Watch later and History
+
+- Settings are saved to the owner's account in `user_preferences.settings` and kept on the device as a copy (`src/lib/settings.ts`). They need the migration `supabase/migrations/20261230_settings_watch_later_history.sql`. Without it the settings stay on the device, and Watch later says it can't save.
+- `user_preferences.settings` can also hold the owner's own wording: `performersLabel` renames Performers in the ALL menu, and `contentOptions` lists the Preferred content buttons as `{ "tagId", "icon" }`. Set them in the database, not in the code.
+- Choosing a preferred category hides videos that are only in the other listed categories from Home and Videos. Search and the Library still show everything.
+- Sign out when idle is off unless the owner turns it on. A playing video or a running upload counts as activity.
+
 ## Look and feel
 
-One dark theme: deep charcoal surfaces, cyan for main actions and selected items, violet as a small second accent. Yellow is only for the logo, star ratings and favourites.
+Deep charcoal surfaces, cyan for main actions and selected items, violet as a small second accent. Yellow is only for the logo, star ratings and favourites.
 
 - Colours are CSS variables in `src/index.css`. Tailwind reads them in `tailwind.config.ts`. Don't write colour values in components.
-- Text on cyan, yellow or red is dark. White text on them is too faint to read.
+- Settings has a light theme too. Dark is the `dark` class on `<html>`. The header, the featured video and covers carry their own `dark` class, so they stay dark in both.
+- Text on cyan, yellow or red is dark in the dark theme. White text on them is too faint to read.
 - The font is Inter, self-hosted in `src/assets/fonts/` with its licence. Body text is 14px, metadata 12px, headings 16 to 20px. Only the featured video's title is larger.
 - Corners are 12px (`rounded-lg`), or 8px (`rounded-sm`) for small controls inside a card. Spacing follows Tailwind's 4px steps. Transitions are 200ms.
-- Video thumbnails are 16:9. Use the `media-grid` class for grids and `CategoryRow` for scrolling rows, so cards keep one size.
+- Video thumbnails are 16:9. Use the `media-grid` class for grids and `ScrollRow` for scrolling rows, so cards keep one size. Settings → Cover size changes that size through the `--card-w` and `--grid-min` variables.
+- Covers go through `Cover` (`src/components/Cover.tsx`), which also handles Settings → Blur covers. Don't put a video's picture on a page without it.
 - A video, tag or collection with no picture gets a poster of its own name (`src/components/art/ThumbArt.tsx`). The style is picked from its id (`src/lib/artSeed.ts`), so it never changes.
 - Loading, empty, error and not-found screens come from `src/components/CatalogStates.tsx`.
 - The logo is `src/components/art/Wordmark.tsx`, always flat yellow. The browser tab icon is the V mark, in `public/favicon.svg` and `public/favicon.ico`.

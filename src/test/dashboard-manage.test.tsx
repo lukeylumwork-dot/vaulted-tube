@@ -61,12 +61,12 @@ beforeEach(() => {
   readLength.mockReset().mockResolvedValue(95);
   thumbnail.make.mockReset().mockResolvedValue(new File(["x"], "thumbnail.jpg"));
   thumbnail.upload.mockReset().mockResolvedValue({ path: "owner/v2-1.jpg" });
-  api.fetchCatalogData.mockResolvedValue({ videos, performers, tags, collections, userPreferences: null });
+  api.fetchCatalogData.mockResolvedValue({ videos, performers, tags, collections });
   api.upsertVideo.mockResolvedValue(undefined);
   api.deleteVideo.mockResolvedValue({ filesRemoved: true });
 });
 
-describe("adding performers, tags and collections", () => {
+describe("adding performers, categories and collections", () => {
   it.each([
     ["performer", api.createPerformer, { ...performers[0], id: "new-id", name: "Brand New" }, "performers"],
     ["tag", api.createTag, { ...tags[0], id: "new-id", name: "Brand New" }, "tags"],
@@ -74,7 +74,7 @@ describe("adding performers, tags and collections", () => {
   ] as const)("creates a %s, selects it and saves it with the video", async (kind, create, created, field) => {
     create.mockResolvedValue(created);
     await openEditForm();
-    addNew(kind, "  Brand New ");
+    addNew(kind === "tag" ? "category" : kind, "  Brand New ");
 
     expect(await screen.findByTestId(`${kind}-toggle-new-id`)).toHaveAttribute("aria-pressed", "true");
     expect(create).toHaveBeenCalledWith("Brand New");
@@ -95,9 +95,9 @@ describe("adding performers, tags and collections", () => {
   it("keeps the typed name and shows why when adding fails", async () => {
     api.createTag.mockRejectedValue(new Error("Permission denied"));
     await openEditForm();
-    addNew("tag", "Brand New");
+    addNew("category", "Brand New");
     expect(await screen.findByText("Permission denied")).toBeInTheDocument();
-    expect(screen.getByLabelText("New tag name")).toHaveValue("Brand New");
+    expect(screen.getByLabelText("New category name")).toHaveValue("Brand New");
   });
 });
 
@@ -105,7 +105,7 @@ describe("deleting a video", () => {
   it("deletes only after confirming, then drops it from the list", async () => {
     await openEditForm();
     await confirmDelete();
-    await waitFor(() => expect(screen.getByText("Manage Catalog")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Library")).toBeInTheDocument());
     expect(api.deleteVideo).toHaveBeenCalledWith(expect.objectContaining({ id: "v2" }));
     expect(screen.queryByTestId("edit-video-v2")).not.toBeInTheDocument();
     expect(screen.getByTestId("edit-video-v1")).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("deleting a video", () => {
     fireEvent.click(screen.getByRole("button", { name: /delete video/i }));
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(api.deleteVideo).not.toHaveBeenCalled();
-    expect(screen.getByText("Edit Item")).toBeInTheDocument();
+    expect(screen.getByText("Edit video")).toBeInTheDocument();
   });
 
   it("keeps the video and shows why when deleting fails", async () => {
@@ -124,7 +124,7 @@ describe("deleting a video", () => {
     await openEditForm();
     await confirmDelete();
     expect(await screen.findByText("Permission denied")).toBeInTheDocument();
-    expect(screen.getByText("Edit Item")).toBeInTheDocument();
+    expect(screen.getByText("Edit video")).toBeInTheDocument();
   });
 });
 
@@ -132,7 +132,7 @@ describe("editing a video's length", () => {
   const saveWithMinutes = async (minutes?: string) => {
     api.fetchCatalogData.mockResolvedValue({
       videos: videos.map((v) => (v.id === "v2" ? { ...v, duration: 95 } : v)),
-      performers, tags, collections, userPreferences: null,
+      performers, tags, collections,
     });
     await openEditForm();
     if (minutes) fireEvent.change(screen.getByDisplayValue("1.6"), { target: { value: minutes } });
@@ -210,7 +210,7 @@ describe("uploading one video file", () => {
   });
 
   it("fills in the exact length when the video has none", async () => {
-    api.fetchCatalogData.mockResolvedValue({ videos: videos.map((v) => ({ ...v, duration: 0 })), performers, tags, collections, userPreferences: null });
+    api.fetchCatalogData.mockResolvedValue({ videos: videos.map((v) => ({ ...v, duration: 0 })), performers, tags, collections });
     uploadVideo.mockResolvedValue({ path: "owner/v2-1.mp4" });
     await openEditForm();
     chooseFile(10);

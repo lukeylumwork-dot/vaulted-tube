@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import type { ItemKind } from "@/types";
+import { ITEM_NAMES, type ItemKind } from "@/types";
 
 interface PickerFieldProps {
   label: string;
@@ -18,6 +18,7 @@ interface PickerFieldProps {
 /** Pick existing items, or type a new name to create one and select it. */
 export default function PickerField({ label, kind, items, selected, onToggle, onCreate }: PickerFieldProps) {
   const { toast } = useToast();
+  const noun = ITEM_NAMES[kind].one;
   const [name, setName] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
@@ -38,8 +39,8 @@ export default function PickerField({ label, kind, items, selected, onToggle, on
       onToggle(created.id);
       setName("");
     } catch (error) {
-      const description = error instanceof Error ? error.message : `Unable to add this ${kind}.`;
-      toast({ title: `Could not add ${kind}`, description, variant: "destructive" });
+      const description = error instanceof Error ? error.message : `Unable to add this ${noun}.`;
+      toast({ title: `Could not add ${noun}`, description, variant: "destructive" });
     } finally {
       setIsCreating(false);
     }
@@ -53,7 +54,7 @@ export default function PickerField({ label, kind, items, selected, onToggle, on
           <button
             key={item.id}
             type="button"
-            aria-label={`Toggle ${kind} ${item.name}`}
+            aria-label={`Toggle ${noun} ${item.name}`}
             data-testid={`${kind}-toggle-${item.id}`}
             aria-pressed={selected.includes(item.id)}
             onClick={() => onToggle(item.id)}
@@ -78,12 +79,12 @@ export default function PickerField({ label, kind, items, selected, onToggle, on
               void handleAdd();
             }
           }}
-          placeholder={`New ${kind}`}
-          aria-label={`New ${kind} name`}
+          placeholder={`New ${noun}`}
+          aria-label={`New ${noun} name`}
           disabled={isCreating}
           className="bg-secondary h-9"
         />
-        <Button type="button" variant="outline" size="sm" onClick={() => void handleAdd()} disabled={isCreating || !name.trim()} aria-label={`Add ${kind}`} className="shrink-0">
+        <Button type="button" variant="outline" size="sm" onClick={() => void handleAdd()} disabled={isCreating || !name.trim()} aria-label={`Add ${noun}`} className="shrink-0">
           <Plus className="h-4 w-4" /> {isCreating ? "Adding..." : "Add"}
         </Button>
       </div>

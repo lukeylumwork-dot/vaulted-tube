@@ -36,7 +36,7 @@ const library = [
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
-  mocks.fetchCatalogData.mockResolvedValue({ videos: library, performers: [], tags: [], collections: [], userPreferences: null });
+  mocks.fetchCatalogData.mockResolvedValue({ videos: library, performers: [], tags: [], collections: [] });
   mocks.makeThumbnail.mockResolvedValue(new File(["x"], "thumbnail.jpg"));
   mocks.uploadThumbnailForVideo.mockImplementation(async (id: string) => ({ path: `owner/${id}.jpg` }));
   mocks.addMissingThumbnail.mockResolvedValue(true);
@@ -82,7 +82,7 @@ it("saves nothing more after the page is left", async () => {
 });
 
 it("fills in a length of 0 and keeps the thumbnail that is there", async () => {
-  mocks.fetchCatalogData.mockResolvedValue({ videos: [{ ...library[2], duration: 0 }], performers: [], tags: [], collections: [], userPreferences: null });
+  mocks.fetchCatalogData.mockResolvedValue({ videos: [{ ...library[2], duration: 0 }], performers: [], tags: [], collections: [] });
   mocks.readVideoDuration.mockResolvedValue(1948);
   const { container } = renderButton();
   fireEvent.click(await screen.findByRole("button", { name: "Fill in missing thumbnails and lengths (1)" }));
@@ -92,7 +92,7 @@ it("fills in a length of 0 and keeps the thumbnail that is there", async () => {
 });
 
 it("still makes the thumbnail when the length can't be read, and says so", async () => {
-  mocks.fetchCatalogData.mockResolvedValue({ videos: [{ ...library[0], duration: 0 }], performers: [], tags: [], collections: [], userPreferences: null });
+  mocks.fetchCatalogData.mockResolvedValue({ videos: [{ ...library[0], duration: 0 }], performers: [], tags: [], collections: [] });
   mocks.readVideoDuration.mockResolvedValue(null);
   renderButton();
   fireEvent.click(await screen.findByRole("button", { name: "Fill in missing thumbnails and lengths (1)" }));

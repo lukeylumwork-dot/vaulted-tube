@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { useCatalog } from "@/context/CatalogContext";
 import { useToast } from "@/hooks/use-toast";
 import { countItemVideos } from "@/lib/catalogApi";
-import { VIDEO_FIELD, type ItemKind } from "@/types";
+import { videoCount as countLabel } from "@/lib/format";
+import { ITEM_NAMES, VIDEO_FIELD, type ItemKind } from "@/types";
 
 interface Item { id: string; name: string }
 
@@ -20,12 +21,11 @@ const LOST_DETAILS = { performer: "any notes on that profile", tag: "", collecti
 
 const EMPTY_ICON = { performer: Users, tag: Tag, collection: FolderOpen };
 
-const countLabel = (count: number) => `${count} ${count === 1 ? "video" : "videos"}`;
-
-/** Rename, merge and delete the performers, tags or collections in the catalog. */
+/** Rename, merge and delete the performers, categories or collections in the library. */
 export default function ManageItems({ kind, items }: { kind: ItemKind; items: Item[] }) {
   const { videos, renameCatalogItem, mergeCatalogItems, removeCatalogItem } = useCatalog();
   const { toast } = useToast();
+  const noun = ITEM_NAMES[kind].one;
   const [renaming, setRenaming] = useState<Item | null>(null);
   const [newName, setNewName] = useState("");
   // Kept while the dialog fades out, so its text doesn't change as it closes.
@@ -56,8 +56,8 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
       toast({ title: success });
       return true;
     } catch (error) {
-      const description = error instanceof Error ? error.message : `Unable to ${action} this ${kind}.`;
-      toast({ title: `Could not ${action} ${kind}`, description, variant: "destructive" });
+      const description = error instanceof Error ? error.message : `Unable to ${action} this ${noun}.`;
+      toast({ title: `Could not ${action} ${noun}`, description, variant: "destructive" });
       return false;
     } finally {
       setIsBusy(false);
@@ -73,7 +73,7 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
     }
     const taken = items.find((item) => item.id !== renaming.id && item.name.toLowerCase() === name.toLowerCase());
     if (taken) {
-      toast({ title: "Name already used", description: `There is already a ${kind} called "${taken.name}". Use merge to combine them.`, variant: "destructive" });
+      toast({ title: "Name already used", description: `There is already a ${noun} called "${taken.name}". Use merge to combine them.`, variant: "destructive" });
       return;
     }
     if (await run("rename", () => renameCatalogItem(kind, renaming.id, name), `Renamed to "${name}"`)) setRenaming(null);
@@ -99,18 +99,18 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
     if (!dialog) return "";
     const { action, item } = dialog;
     const lost = LOST_DETAILS[kind];
-    if (action === "merge" && !target) return `Choose the ${kind} to keep. "${item.name}" will be folded into it.`;
+    if (action === "merge" && !target) return `Choose the ${noun} to keep. "${item.name}" will be folded into it.`;
     if (countFailed && !isCounting) return `Could not count the videos using "${item.name}". Close this and try again.`;
     if (!isCounted) return `Counting the videos using "${item.name}"…`;
     const count = dialogCount;
     if (action === "delete") {
-      const effect = count ? `${countLabel(count)} will lose this ${kind}. The videos themselves are kept.` : `No videos use this ${kind}.`;
+      const effect = count ? `${countLabel(count)} will lose this ${noun}. The videos themselves are kept.` : `No videos use this ${noun}.`;
       return `${effect}${lost && ` This also deletes ${lost}.`} You can't undo this.`;
     }
     return `${countLabel(count)} will move to "${target?.name}". "${item.name}" is then deleted${lost && `, along with ${lost}`}. You can't undo this.`;
   };
 
-  if (!items.length) return <StateMessage icon={EMPTY_ICON[kind]} title={`No ${kind}s yet`} text="Add one while editing a video." />;
+  if (!items.length) return <StateMessage icon={EMPTY_ICON[kind]} title={`No ${ITEM_NAMES[kind].many} yet`} text="Add one while editing a video." />;
 
   return (
     <>
@@ -166,7 +166,7 @@ export default function ManageItems({ kind, items }: { kind: ItemKind; items: It
                 onChange={(e) => setTargetId(e.target.value)}
                 className="w-full h-10 rounded-md border border-input bg-secondary px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="" disabled>Choose a {kind}</option>
+                <option value="" disabled>Choose a {noun}</option>
                 {sorted.filter((item) => item.id !== dialog.item.id).map((item) => (
                   <option key={item.id} value={item.id}>{item.name}</option>
                 ))}

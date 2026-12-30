@@ -51,7 +51,7 @@ function UploadRow({ item, onRetry }: { item: UploadItem; onRetry: () => void })
         <Progress value={progress * 100} aria-label={`Upload progress for ${title}`} className="mt-2 h-1" />
       )}
       {thumbnailFailed && (
-        <p className="mt-1.5 text-sm text-muted-foreground">No thumbnail could be made. You can add one by editing the video in Manage.</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">No thumbnail could be made. You can add one by editing the video in the Library.</p>
       )}
       {error && <p className="mt-1.5 text-sm text-destructive">{error}</p>}
     </li>
@@ -68,7 +68,7 @@ export default function AddVideosPage() {
   return (
     <div className="mx-auto max-w-2xl animate-fade-in">
       <Link to="/dashboard" className="inline-flex h-9 items-center gap-1 text-muted-foreground transition-colors hover:text-foreground mb-2">
-        <ArrowLeft className="h-4 w-4" /> Manage
+        <ArrowLeft className="h-4 w-4" /> Library
       </Link>
       <h1 className="mb-4 text-xl font-semibold tracking-tight text-foreground">Add several videos</h1>
 
@@ -111,7 +111,7 @@ export default function AddVideosPage() {
           <p className="mt-3 text-sm text-muted-foreground">
             {isBusy
               ? "You can use the rest of the site while this runs. Keep this tab open."
-              : added > 0 && "Edit a video in Manage to add performers, tags and a rating, or to choose a different thumbnail."}
+              : added > 0 && "Edit a video in the Library to add performers, categories and a rating, or to choose a different thumbnail."}
           </p>
         </>
       )}

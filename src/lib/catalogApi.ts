@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { randomPlaceholderColor } from "@/lib/colors";
 import { THUMBNAILS_BUCKET } from "@/lib/thumbnailStorage";
 import { VIDEOS_BUCKET } from "@/lib/videoStorage";
-import { Collection, ItemKind, Performer, Tag, UserPreferences, Video } from "@/types";
+import { Collection, ITEM_NAMES, ItemKind, Performer, Tag, Video } from "@/types";
 
 const NEW_TAG_CATEGORY = "Category";
 
@@ -11,7 +11,6 @@ export interface CatalogData {
   performers: Performer[];
   tags: Tag[];
   collections: Collection[];
-  userPreferences: UserPreferences | null;
 }
 
 interface VideoRow {
@@ -20,6 +19,7 @@ interface VideoRow {
   thumbnail_color: string | null; video_url: string | null;
   video_storage_path: string | null; thumbnail_url: string | null;
   thumbnail_storage_path: string | null;
+  watch_later_at?: string | null; last_watched_at?: string | null;
   video_performers: { performer_id: string }[] | null;
   video_tags: { tag_id: string }[] | null;
   collection_videos: { collection_id: string }[] | null;
@@ -51,6 +51,8 @@ const mapVideo = (row: VideoRow): Video => ({
   videoStoragePath: row.video_storage_path ?? undefined,
   thumbnailUrl: row.thumbnail_url ?? undefined,
   thumbnailStoragePath: row.thumbnail_storage_path ?? undefined,
+  watchLaterAt: row.watch_later_at ?? undefined,
+  lastWatchedAt: row.last_watched_at ?? undefined,
 });
 
 const mapPerformer = (p: PerformerRow): Performer => ({
@@ -75,12 +77,11 @@ const mapCollection = (c: CollectionRow): Collection => ({
 });
 
 export async function fetchCatalogData(): Promise<CatalogData> {
-  const [videosRes, performersRes, tagsRes, collectionsRes, prefsRes] = await Promise.all([
+  const [videosRes, performersRes, tagsRes, collectionsRes] = await Promise.all([
     supabase.from("videos").select("*, video_performers(performer_id), video_tags(tag_id), collection_videos(collection_id)").order("date_added", { ascending: false }),
     supabase.from("performers").select("*").order("name"),
     supabase.from("tags").select("*").order("name"),
     supabase.from("collections").select("*, collection_videos(video_id)"),
-    supabase.from("user_preferences").select("*").limit(1).maybeSingle(),
   ]);
   if (videosRes.error || performersRes.error || tagsRes.error || collectionsRes.error) throw new Error(videosRes.error?.message || performersRes.error?.message || tagsRes.error?.message || collectionsRes.error?.message);
 
@@ -89,11 +90,6 @@ export async function fetchCatalogData(): Promise<CatalogData> {
     performers: (performersRes.data as PerformerRow[] ?? []).map(mapPerformer),
     tags: (tagsRes.data as TagRow[] ?? []).map(mapTag),
     collections: (collectionsRes.data as CollectionRow[] ?? []).map(mapCollection),
-    userPreferences: prefsRes.data ? {
-      displayName: prefsRes.data.display_name,
-      defaultSort: prefsRes.data.default_sort,
-      itemsPerRow: prefsRes.data.items_per_row,
-    } : null,
   };
 }
 
@@ -178,6 +174,25 @@ export async function addMissingDuration(videoId: string, seconds: number) {
   return Boolean(data?.length);
 }
 
+async function updateVideoTimes(videoId: string, changes: { watch_later_at?: string | null; last_watched_at?: string | null }) {
+  const ownerId = await requireAuthUserId();
+  const { data, error } = await supabase.from("videos").update({ ...changes, updated_by: ownerId }).eq("id", videoId).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("This video could not be updated. It may already be gone.");
+}
+
+/** Puts a video on the Watch later list, or takes it off with null. */
+export const saveWatchLater = (videoId: string, at: string | null) => updateVideoTimes(videoId, { watch_later_at: at });
+
+export const saveLastWatched = (videoId: string, at: string) => updateVideoTimes(videoId, { last_watched_at: at });
+
+/** Forgets when every video was last watched. The videos stay. */
+export async function clearWatchHistory() {
+  const ownerId = await requireAuthUserId();
+  const { error } = await supabase.from("videos").update({ last_watched_at: null, updated_by: ownerId }).not("last_watched_at", "is", null);
+  if (error) throw error;
+}
+
 export async function createPerformer(name: string): Promise<Performer> {
   const ownerId = await requireAuthUserId();
   const { data, error } = await supabase
@@ -235,7 +250,7 @@ export async function renameItem(kind: ItemKind, id: string, name: string) {
   await requireAuthUserId();
   const { data, error } = await supabase.from(ITEM_TABLES[kind].table).update({ name }).eq("id", id).select("id");
   if (error) throw error;
-  if (!data?.length) throw new Error(`This ${kind} could not be renamed. It may already be gone.`);
+  if (!data?.length) throw new Error(`This ${ITEM_NAMES[kind].one} could not be renamed. It may already be gone.`);
 }
 
 /** Deletes a performer, tag or collection. The database unlinks its videos; the videos stay. */
@@ -243,7 +258,7 @@ export async function deleteItem(kind: ItemKind, id: string) {
   await requireAuthUserId();
   const { data, error } = await supabase.from(ITEM_TABLES[kind].table).delete().eq("id", id).select("id");
   if (error) throw error;
-  if (!data?.length) throw new Error(`This ${kind} could not be deleted. It may already be gone.`);
+  if (!data?.length) throw new Error(`This ${ITEM_NAMES[kind].one} could not be deleted. It may already be gone.`);
 }
 
 /**
@@ -252,7 +267,7 @@ export async function deleteItem(kind: ItemKind, id: string) {
  * and the merge can be run again.
  */
 export async function mergeItems(kind: ItemKind, sourceId: string, targetId: string) {
-  if (sourceId === targetId) throw new Error(`Choose two different ${kind}s to merge.`);
+  if (sourceId === targetId) throw new Error(`Choose two different ${ITEM_NAMES[kind].many} to merge.`);
   const ownerId = await requireAuthUserId();
   const links = ITEM_TABLES[kind].links as "video_performers";
   const column = ITEM_TABLES[kind].column as "performer_id";

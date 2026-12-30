@@ -3,37 +3,31 @@ import { Video } from "@/types";
 import { formatDuration } from "@/lib/catalogApi";
 import { useCatalog } from "@/context/CatalogContext";
 import { useThumbnailSrc } from "@/hooks/useSignedMedia";
+import Cover, { useCoverReveal } from "@/components/Cover";
 import FavoriteButton from "@/components/FavoriteButton";
-import Thumbnail from "@/components/Thumbnail";
 import StarRating from "@/components/StarRating";
 
 export default function VideoCard({ video }: { video: Video }) {
   const { tags, toggleFavorite } = useCatalog();
-
-  // Subtle label from the video's first tag
-  const primaryTag = tags.find((t) => t.id === video.tags[0])?.name;
-
+  const { blurred, pressProps } = useCoverReveal();
   const thumbnailSrc = useThumbnailSrc(video);
+  const firstCategory = tags.find((t) => t.id === video.tags[0])?.name;
 
   return (
     <div className="group relative">
-      <Link to={`/video/${video.id}`} className="block rounded-lg">
-        <div className="relative aspect-video overflow-hidden rounded-lg bg-card">
-          <div className="absolute inset-0 transition-transform duration-200 ease-out group-hover:scale-[1.03]">
-            <Thumbnail videoId={video.id} title={video.title} src={thumbnailSrc} />
-          </div>
-          <span className="absolute inset-0 rounded-lg border border-foreground/10 transition-colors group-hover:border-primary" />
-          <span className="absolute bottom-2 right-2 whitespace-nowrap rounded bg-background/85 px-1 text-xs font-medium leading-5 tabular-nums text-foreground">
+      <Link to={`/video/${video.id}`} className="block rounded-lg" {...pressProps}>
+        <Cover id={video.id} title={video.title} src={thumbnailSrc} blurred={blurred}>
+          <span className="absolute bottom-2 left-2 whitespace-nowrap rounded-md bg-background/80 px-2 text-xs font-medium leading-5 tabular-nums">
             {formatDuration(video.duration)}
           </span>
-        </div>
+        </Cover>
         <h3 className="mt-2 truncate font-medium text-foreground transition-colors group-hover:text-primary">{video.title}</h3>
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs text-muted-foreground">{primaryTag}</span>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <StarRating rating={video.rating} compact />
+          <span className="truncate">{firstCategory}</span>
         </div>
       </Link>
-      <FavoriteButton name={video.title} pressed={video.isFavorite} onToggle={() => void toggleFavorite(video.id)} className="right-1 top-1" />
+      <FavoriteButton name={video.title} pressed={video.isFavorite} onToggle={() => void toggleFavorite(video.id)} className="right-1.5 top-1.5" />
     </div>
   );
 }

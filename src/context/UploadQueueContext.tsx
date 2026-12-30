@@ -128,7 +128,7 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
       uploads.current.delete(item.id);
       patch(item.id, { status: "added", thumbnailFailed: picture !== undefined && !state.thumbnailPath });
 
-      // If saving either of these fails, "Fill in missing" on the Manage page can still do it.
+      // If saving either of these fails, "Fill in missing" on the Library page can still do it.
       if (duration === undefined) {
         void state.duration
           .then((seconds) => { if (seconds && !signal.aborted) return fillDuration(item.id, seconds); })

@@ -17,6 +17,7 @@ const KEYHOLE_V =
 
 const MAX_WORDS = 5;
 const MAX_LINES = 3;
+const BLOCK = 54;
 const CAP_HEIGHT = 0.727;
 const LETTER_WIDTH = 0.72;
 
@@ -38,14 +39,14 @@ export default function ThumbArt({ seed, title = "" }: { seed: string; title?: s
   const id = useId();
   const { ground, ink, slip, label } = PRINTS[artSeed(seed) % PRINTS.length];
   const lines = stackLines(title);
-  // The block stays clear of the heart (top right) and the length (bottom right) on a card
-  const lineHeight = 64 / Math.max(lines.length, 2);
+  // The block stays clear of the heart (top right) and the length (bottom left) on a card
+  const lineHeight = BLOCK / Math.max(lines.length, 2);
   const size = (lineHeight - 3) / CAP_HEIGHT;
   const labelled = label && lines.length > 1 ? lines.length - 1 : -1;
 
   // Stretch short words a little and squeeze long ones, so the block stays square
-  const width = (line: string) => Math.min(120, line.length * size * LETTER_WIDTH * 1.25);
-  const top = 9 + (64 - lineHeight * lines.length) / 2;
+  const width = (line: string) => Math.min(112, line.length * size * LETTER_WIDTH * 1.25);
+  const top = 7 + (BLOCK - lineHeight * lines.length) / 2;
   const baseline = (i: number) => top + lineHeight * (i + 1) - 1.5;
   const lettering = (line: string, i: number) => (
     <text key={i} x="8" y={baseline(i)} fontSize={size} textLength={width(line)} lengthAdjust="spacingAndGlyphs" className="font-black">

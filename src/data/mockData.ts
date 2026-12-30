@@ -1,4 +1,4 @@
-import { Video, Performer, Tag, Collection, UserPreferences } from "@/types";
+import { Video, Performer, Tag, Collection } from "@/types";
 
 export const performers: Performer[] = [
   { id: "p1", name: "Alex Rivera", aliases: ["A. Rivera"], tags: ["action", "drama"], notes: "Versatile performer", videoCount: 4, avatarColor: "hsl(199 89% 48%)" },
@@ -54,38 +54,3 @@ export const collections: Collection[] = [
   { id: "c2", name: "Short Films", description: "Quick watches under 45 minutes", videoIds: ["v4", "v7", "v9", "v12"], createdAt: "2024-09-15", coverColor: "hsl(265 70% 60%)" },
   { id: "c3", name: "Award Winners", description: "Critically acclaimed and festival favorites", videoIds: ["v2", "v5", "v6", "v10", "v11"], createdAt: "2024-10-01", coverColor: "hsl(45 93% 58%)" },
 ];
-
-export const userPreferences: UserPreferences = {
-  displayName: "Curator",
-  defaultSort: "dateAdded",
-  itemsPerRow: 6,
-};
-
-export function formatDuration(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
-
-export function getPerformerById(id: string): Performer | undefined {
-  return performers.find((p) => p.id === id);
-}
-
-export function getTagById(id: string): Tag | undefined {
-  return tags.find((t) => t.id === id);
-}
-
-export function getVideosByPerformer(performerId: string): Video[] {
-  return videos.filter((v) => v.performers.includes(performerId));
-}
-
-export function getVideosByTag(tagId: string): Video[] {
-  return videos.filter((v) => v.tags.includes(tagId));
-}
-
-export function getVideosByCollection(collectionId: string): Video[] {
-  const col = collections.find((c) => c.id === collectionId);
-  if (!col) return [];
-  return videos.filter((v) => col.videoIds.includes(v.id));
-}

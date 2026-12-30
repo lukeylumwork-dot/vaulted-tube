@@ -1,45 +1,64 @@
-import { useSearchParams } from "react-router-dom";
 import { useMemo } from "react";
-import { useCatalog } from "@/context/CatalogContext";
-import VideoCard from "@/components/VideoCard";
+import { useSearchParams } from "react-router-dom";
 import { SearchX } from "lucide-react";
 import { CatalogError, CatalogLoading, StateMessage } from "@/components/CatalogStates";
+import CategoryCard from "@/components/CategoryCard";
+import PerformerCard from "@/components/PerformerCard";
+import ScrollRow from "@/components/ScrollRow";
+import SectionHeading from "@/components/SectionHeading";
+import VideoCard from "@/components/VideoCard";
+import { useCatalog } from "@/context/CatalogContext";
+import { withVideoCounts } from "@/lib/performerSort";
+import { searchLibrary } from "@/lib/search";
 
 export default function SearchPage() {
-  const [searchParams] = useSearchParams();
-  const query = searchParams.get("q")?.toLowerCase() || "";
+  const [params] = useSearchParams();
+  const query = params.get("q")?.trim() ?? "";
   const { videos, performers, tags, loading, error, reload } = useCatalog();
 
   const results = useMemo(() => {
-    if (!query) return [];
-    return videos.filter((v) => {
-      const titleMatch = v.title.toLowerCase().includes(query);
-      const performerMatch = v.performers.some((pid) =>
-        performers.find((p)=>p.id===pid)?.name.toLowerCase().includes(query)
-      );
-      const tagMatch = v.tags.some((tid) =>
-        tags.find((t)=>t.id===tid)?.name.toLowerCase().includes(query)
-      );
-      const notesMatch = v.notes.toLowerCase().includes(query);
-      return titleMatch || performerMatch || tagMatch || notesMatch;
-    });
+    const found = searchLibrary(query, { videos, performers, tags });
+    return {
+      performers: withVideoCounts(found.performers, videos, "performers"),
+      categories: withVideoCounts(found.categories, videos, "tags"),
+      videos: found.videos,
+    };
   }, [query, videos, performers, tags]);
 
   if (loading) return <CatalogLoading />;
   if (error) return <CatalogError onRetry={() => void reload()} />;
 
+  const total = results.performers.length + results.categories.length + results.videos.length;
+
   return (
-    <div className="animate-fade-in">
-      <h1 className="text-xl font-semibold tracking-tight text-foreground">Search results</h1>
-      <p className="mb-4 text-xs text-muted-foreground" role="status">
-        {results.length} result{results.length !== 1 ? "s" : ""} for "{searchParams.get("q")}"
+    <div>
+      <h1 className="text-xl font-semibold tracking-tight">Search results</h1>
+      <p className="mb-6 text-xs text-muted-foreground" role="status">
+        {total} result{total !== 1 ? "s" : ""} for "{query}"
       </p>
 
-      {results.length === 0 ? (
-        <StateMessage icon={SearchX} title="Nothing matches your search" text="Try a title, a performer's name or a tag." />
+      {total === 0 ? (
+        <StateMessage icon={SearchX} title="Nothing matches your search" text="Try a title, a performer's name or a category." />
       ) : (
-        <div className="media-grid">
-          {results.map((v) => <VideoCard key={v.id} video={v} />)}
+        <div className="space-y-8">
+          {results.performers.length > 0 && (
+            <section aria-label="Performers">
+              <ScrollRow title="Performers" items={results.performers} itemClass="w-[104px]">
+                {(performer) => <PerformerCard performer={performer} />}
+              </ScrollRow>
+            </section>
+          )}
+          {results.categories.length > 0 && (
+            <section aria-label="Categories">
+              <ScrollRow title="Categories" items={results.categories}>{(tag) => <CategoryCard tag={tag} />}</ScrollRow>
+            </section>
+          )}
+          {results.videos.length > 0 && (
+            <section aria-label="Videos">
+              <SectionHeading title="Videos" count={results.videos.length} />
+              <div className="media-grid">{results.videos.map((video) => <VideoCard key={video.id} video={video} />)}</div>
+            </section>
+          )}
         </div>
       )}
     </div>

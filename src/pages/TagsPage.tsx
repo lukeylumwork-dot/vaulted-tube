@@ -5,21 +5,15 @@ import { Search, Tag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CatalogError, CatalogLoading, StateMessage } from "@/components/CatalogStates";
+import { withVideoCounts } from "@/lib/performerSort";
 
 export default function TagsPage() {
   const { videos, tags, loading, error, reload } = useCatalog();
-  const allCategories = Array.from(new Set(tags.map((t) => t.category)));
+  const groups = Array.from(new Set(tags.map((t) => t.category)));
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
-  const tagsWithCounts = useMemo(
-    () =>
-      tags.map((t) => ({
-        ...t,
-        videoCount: videos.filter((v) => v.tags.includes(t.id)).length,
-      })),
-    [videos, tags]
-  );
+  const tagsWithCounts = useMemo(() => withVideoCounts(tags, videos, "tags"), [videos, tags]);
 
   const featured = useMemo(() => {
     return [...tagsWithCounts]
@@ -61,21 +55,21 @@ export default function TagsPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search categories"
             aria-label="Search categories"
-            className="h-9 border-border bg-secondary px-9"
+            className="h-10 border-border bg-secondary px-9"
           />
           {query && (
             <button
               type="button"
               aria-label="Clear search"
               onClick={() => setQuery("")}
-              className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+              className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
         <div className="flex items-center gap-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
-          {allCategories.map((cat) => (
+          {groups.length > 1 && groups.map((cat) => (
             <button
               key={cat}
               type="button"
@@ -109,7 +103,7 @@ export default function TagsPage() {
             {filtered.map((t) => <CategoryCard key={t.id} tag={t} />)}
           </div>
         ) : showFeatured ? (
-          <StateMessage icon={Tag} title="No categories yet" text="Add tags to a video in Manage." />
+          <StateMessage icon={Tag} title="No categories yet" text="Add them to a video in the Library." />
         ) : (
           <StateMessage icon={Tag} title="No categories match your search">
             <Button

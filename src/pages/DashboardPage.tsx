@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCatalog } from "@/context/CatalogContext";
 import { Video } from "@/types";
 import { Input } from "@/components/ui/input";
@@ -79,6 +79,18 @@ export default function DashboardPage() {
     setMode("edit");
   };
 
+  // The pencil on a video's page leads here with the video to edit.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const requestedId = (location.state as { editVideo?: string } | null)?.editVideo;
+  useEffect(() => {
+    if (!requestedId || loading) return;
+    const requested = videos.find((video) => video.id === requestedId);
+    if (requested) startEdit(requested);
+    // Used once, so Back or a reload doesn't open the form again.
+    navigate(".", { replace: true, state: null });
+  }, [requestedId, loading, videos, navigate]);
+
   const handleSave = async () => {
     if (!form.title.trim()) {
       toast({ title: "Title is required", variant: "destructive" });
@@ -99,6 +111,8 @@ export default function DashboardPage() {
       notes: form.notes,
       isFavorite: editingVideo?.isFavorite || false,
       collections: form.collections,
+      watchLaterAt: editingVideo?.watchLaterAt,
+      lastWatchedAt: editingVideo?.lastWatchedAt,
       thumbnailColor: editingVideo?.thumbnailColor || randomPlaceholderColor(),
       videoUrl: form.videoUrl.trim() || undefined,
       videoStoragePath: form.videoStoragePath.trim() || undefined,
@@ -110,10 +124,10 @@ export default function DashboardPage() {
     try {
       if (mode === "edit") {
         await updateVideo(videoData);
-        toast({ title: "Item updated", description: "Changes were saved successfully." });
+        toast({ title: "Video updated", description: "Changes were saved successfully." });
       } else {
         await addVideo(videoData);
-        toast({ title: "Item added" });
+        toast({ title: "Video added" });
       }
       resetForm();
     } catch (saveError) {
@@ -207,7 +221,7 @@ export default function DashboardPage() {
     try {
       const uploaded = await uploadThumbnailForVideo(baseId, file);
       setForm((prev) => ({ ...prev, thumbnailUrl: "", thumbnailStoragePath: uploaded.path }));
-      toast({ title: "Thumbnail uploaded", description: `Press ${mode === "edit" ? "Update" : "Add Item"} to save it.` });
+      toast({ title: "Thumbnail uploaded", description: `Press ${mode === "edit" ? "Update" : "Add video"} to save it.` });
     } catch (error) {
       const description = error instanceof Error ? error.message : "Unable to upload thumbnail.";
       toast({ title: "Upload failed", description, variant: "destructive" });
@@ -230,14 +244,14 @@ export default function DashboardPage() {
     return (
       <div className="animate-fade-in">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-4">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">Manage Catalog</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">Library</h1>
           {tab === "videos" && (
             <div className="flex gap-2">
               <Button asChild variant="outline" size="sm">
                 <Link to="/dashboard/upload"><Files className="h-4 w-4" /> Add several videos</Link>
               </Button>
               <Button size="sm" onClick={() => setMode("add")}>
-                <Plus className="h-4 w-4" /> Add Item
+                <Plus className="h-4 w-4" /> Add video
               </Button>
             </div>
           )}
@@ -245,7 +259,7 @@ export default function DashboardPage() {
 
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="mb-4 h-auto w-full justify-start gap-5 rounded-none border-b bg-transparent p-0">
-            {[["videos", "Videos"], ["performers", "Performers"], ["tags", "Tags"], ["collections", "Collections"]].map(([value, label]) => (
+            {[["videos", "Videos"], ["performers", "Performers"], ["tags", "Categories"], ["collections", "Collections"]].map(([value, label]) => (
               <TabsTrigger key={value} value={value} className="-mb-px h-11 rounded-none border-b-2 border-transparent px-0 hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none">{label}</TabsTrigger>
             ))}
           </TabsList>
@@ -265,7 +279,7 @@ export default function DashboardPage() {
                     onClick={(e) => { e.preventDefault(); startEdit(v); }}
                     aria-label={`Edit ${v.title}`}
                     data-testid={`edit-video-${v.id}`}
-                    className="absolute left-1 top-1 flex h-9 w-9 items-center justify-center rounded-sm bg-background/80 text-foreground opacity-0 transition hover:bg-background hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                    className="dark absolute left-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-background/70 text-foreground opacity-0 transition hover:bg-background hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                   >
                     <Edit2 className="h-4 w-4" />
                   </button>
@@ -286,7 +300,7 @@ export default function DashboardPage() {
     <div className="max-w-2xl mx-auto animate-fade-in">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          {mode === "edit" ? "Edit Item" : "Add New Item"}
+          {mode === "edit" ? "Edit video" : "Add video"}
         </h1>
         <Button variant="ghost" size="sm" aria-label="Close" onClick={resetForm}><X className="h-4 w-4" /></Button>
       </div>
@@ -309,7 +323,7 @@ export default function DashboardPage() {
         </div>
 
         <PickerField label="Performers" kind="performer" items={performers} selected={form.performers} onToggle={(id) => toggleArrayItem("performers", id)} onCreate={addPerformer} />
-        <PickerField label="Tags" kind="tag" items={tags} selected={form.tags} onToggle={(id) => toggleArrayItem("tags", id)} onCreate={addTag} />
+        <PickerField label="Categories" kind="tag" items={tags} selected={form.tags} onToggle={(id) => toggleArrayItem("tags", id)} onCreate={addTag} />
         <PickerField label="Collections" kind="collection" items={collections} selected={form.collections} onToggle={(id) => toggleArrayItem("collections", id)} onCreate={addCollection} />
 
         <div>
@@ -348,7 +362,7 @@ export default function DashboardPage() {
         </div>
 
         <Button onClick={() => void handleSave()} disabled={isSaving || isDeleting || isUploadingVideo || isUploadingThumbnail} className="w-full">
-          <Save className="h-4 w-4" /> {isSaving ? "Saving..." : isUploadingVideo ? `Uploading video... ${Math.floor(videoProgress * 100)}%` : isUploadingThumbnail ? "Adding thumbnail..." : mode === "edit" ? "Update" : "Add Item"}
+          <Save className="h-4 w-4" /> {isSaving ? "Saving..." : isUploadingVideo ? `Uploading video... ${Math.floor(videoProgress * 100)}%` : isUploadingThumbnail ? "Adding thumbnail..." : mode === "edit" ? "Update" : "Add video"}
         </Button>
 
         {editingVideo && (

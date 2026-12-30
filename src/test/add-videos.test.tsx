@@ -74,7 +74,7 @@ const uploadedNames = () => mocks.uploadVideoFileInChunks.mock.calls.map(([, fil
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
-  mocks.fetchCatalogData.mockResolvedValue({ videos: [], performers: [], tags: [], collections: [], userPreferences: null });
+  mocks.fetchCatalogData.mockResolvedValue({ videos: [], performers: [], tags: [], collections: [] });
   mocks.upsertVideo.mockResolvedValue(undefined);
   mocks.addMissingDuration.mockResolvedValue(true);
   mocks.addMissingThumbnail.mockResolvedValue(true);

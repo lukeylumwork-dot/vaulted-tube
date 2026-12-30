@@ -10,7 +10,7 @@ interface Props {
 export default function StarRating({ rating, starClass = "h-3 w-3", compact = false }: Props) {
   if (compact) {
     return (
-      <span role="img" aria-label={`Rated ${rating} out of 5`} className="inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">
+      <span role="img" aria-label={`Rated ${rating} out of 5`} className="inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-foreground">
         <Star className={`${starClass} ${rating > 0 ? "fill-brand text-brand" : ""}`} strokeWidth={1.75} />
         {rating}
       </span>

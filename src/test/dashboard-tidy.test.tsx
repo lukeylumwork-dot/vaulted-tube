@@ -31,7 +31,7 @@ const video = (id: string, links: string[]): Video => ({
 // "Surf" is on two videos, "Surfing" on two, and one video has both.
 const videos = [video("v1", ["a"]), video("v2", ["a", "b"]), video("v3", ["b"])];
 
-const kinds = [["performer", "Performers"], ["tag", "Tags"], ["collection", "Collections"]] as const;
+const kinds = [["performer", "Performers"], ["tag", "Categories"], ["collection", "Collections"]] as const;
 
 const openTab = async (tab: string) => {
   render(
@@ -59,7 +59,7 @@ const rename = (from: string, to: string) => {
 
 beforeEach(() => {
   Object.values(api).forEach((mock) => mock.mockReset());
-  api.fetchCatalogData.mockResolvedValue({ videos, performers, tags, collections, userPreferences: null });
+  api.fetchCatalogData.mockResolvedValue({ videos, performers, tags, collections });
   api.countItemVideos.mockResolvedValue(2);
 });
 
@@ -123,7 +123,7 @@ it.each([["Performers", "notes"], ["Collections", "description"]])("warns that %
 describe("the video count in the warning", () => {
   it("comes from the database, which may hold more videos than the page loaded", async () => {
     api.countItemVideos.mockResolvedValue(1250);
-    await openTab("Tags");
+    await openTab("Categories");
     click("Delete Unused");
     const dialog = await screen.findByRole("alertdialog");
     await waitFor(() => expect(dialog).toHaveTextContent("1250 videos"));
@@ -132,7 +132,7 @@ describe("the video count in the warning", () => {
 
   it("blocks the delete when the videos can't be counted", async () => {
     api.countItemVideos.mockRejectedValue(new Error("offline"));
-    await openTab("Tags");
+    await openTab("Categories");
     click("Delete Unused");
     const dialog = await screen.findByRole("alertdialog");
     await waitFor(() => expect(dialog).toHaveTextContent("Could not count"));
@@ -143,7 +143,7 @@ describe("the video count in the warning", () => {
 it("keeps the dialog open until a merge finishes, so nothing can be edited meanwhile", async () => {
   let finish = () => {};
   api.mergeItems.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
-  await openTab("Tags");
+  await openTab("Categories");
   click("Merge Surf");
   fireEvent.change(await screen.findByLabelText("Merge into"), { target: { value: "b" } });
   await confirmWith("Merge");
@@ -155,20 +155,20 @@ it("keeps the dialog open until a merge finishes, so nothing can be edited meanw
 
 describe("when something goes wrong", () => {
   it("won't rename to a name that is already taken", async () => {
-    await openTab("Tags");
+    await openTab("Categories");
     rename("Surf", "surfing");
-    expect(await screen.findByText(/already a tag called "Surfing"/)).toBeInTheDocument();
+    expect(await screen.findByText(/already a category called "Surfing"/)).toBeInTheDocument();
     expect(api.renameItem).not.toHaveBeenCalled();
   });
 
   it("lets you change only the capitals in a name", async () => {
-    await openTab("Tags");
+    await openTab("Categories");
     rename("Surf", "SURF");
     expect(await screen.findByRole("listitem", { name: "SURF" })).toBeInTheDocument();
   });
 
   it("changes nothing when a delete is cancelled", async () => {
-    await openTab("Tags");
+    await openTab("Categories");
     click("Delete Surf");
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(api.deleteItem).not.toHaveBeenCalled();
@@ -189,7 +189,7 @@ describe("when something goes wrong", () => {
   ] as const)("keeps the list as it was and says why when a %s fails", async (action, mock, act) => {
     // Toasts outlive a test, so each case needs its own message.
     mock.mockRejectedValue(new Error(`No permission to ${action}`));
-    await openTab("Tags");
+    await openTab("Categories");
     await act();
     expect(await screen.findByText(`No permission to ${action}`)).toBeInTheDocument();
     await waitFor(() => expect(row("Surfing")).toHaveTextContent("2 videos"));
@@ -197,7 +197,7 @@ describe("when something goes wrong", () => {
   });
 
   it("saves a video with the merged tag, not the deleted one", async () => {
-    await openTab("Tags");
+    await openTab("Categories");
     click("Merge Surf");
     fireEvent.change(await screen.findByLabelText("Merge into"), { target: { value: "b" } });
     await confirmWith("Merge");

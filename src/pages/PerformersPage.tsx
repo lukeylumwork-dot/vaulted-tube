@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import PerformerCard from "@/components/PerformerCard";
-import PerformerSortMenu, { type PerformerSort } from "@/components/PerformerSortMenu";
+import SortMenu from "@/components/SortMenu";
 import { Search, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CatalogError, CatalogLoading, StateMessage } from "@/components/CatalogStates";
+import { PERFORMER_SORTS, sortPerformers, withVideoCounts, type PerformerSort } from "@/lib/performerSort";
 
 export default function PerformersPage() {
   const { videos, performers, loading, error, reload } = useCatalog();
@@ -16,17 +17,10 @@ export default function PerformersPage() {
 
   const hasActiveFilters = selectedTags.length > 0 || query.trim().length > 0;
 
-  const performersWithCounts = useMemo(
-    () =>
-      performers.map((p) => ({
-        ...p,
-        videoCount: videos.filter((v) => v.performers.includes(p.id)).length,
-      })),
-    [videos, performers]
-  );
+  const performersWithCounts = useMemo(() => withVideoCounts(performers, videos, "performers"), [videos, performers]);
 
   const filtered = useMemo(() => {
-    let result = [...performersWithCounts];
+    let result = performersWithCounts;
 
     if (query.trim()) {
       const q = query.toLowerCase();
@@ -43,22 +37,7 @@ export default function PerformersPage() {
       );
     }
 
-    switch (sort) {
-      case "items-desc":
-        result.sort((a, b) => b.videoCount - a.videoCount);
-        break;
-      case "items-asc":
-        result.sort((a, b) => a.videoCount - b.videoCount);
-        break;
-      case "a-z":
-        result.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case "z-a":
-        result.sort((a, b) => b.name.localeCompare(a.name));
-        break;
-    }
-
-    return result;
+    return sortPerformers(result, sort);
   }, [sort, selectedTags, query, performersWithCounts]);
 
   if (loading) return <CatalogLoading />;
@@ -90,20 +69,20 @@ export default function PerformersPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search performers"
             aria-label="Search performers"
-            className="h-9 border-border bg-secondary px-9"
+            className="h-10 border-border bg-secondary px-9"
           />
           {query && (
             <button
               type="button"
               aria-label="Clear search"
               onClick={() => setQuery("")}
-              className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+              className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
-        <PerformerSortMenu value={sort} onChange={setSort} />
+        <SortMenu<PerformerSort> options={PERFORMER_SORTS} value={sort} onChange={setSort} />
       </div>
 
       {(allPerformerTags.length > 0 || hasActiveFilters) && (
@@ -140,7 +119,7 @@ export default function PerformersPage() {
           <Button variant="outline" onClick={clearAll}>Clear filters</Button>
         </StateMessage>
       ) : (
-        <StateMessage icon={Users} title="No performers yet" text="Add them to a video in Manage." />
+        <StateMessage icon={Users} title="No performers yet" text="Add them to a video in the Library." />
       )}
     </div>
   );

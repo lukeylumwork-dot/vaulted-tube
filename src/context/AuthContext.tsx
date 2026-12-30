@@ -11,7 +11,8 @@ interface AuthContextType {
   signInWithPassword: (email: string, password: string) => Promise<void>;
   sendPasswordLink: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  /** Signs out everywhere, or only in this browser. */
+  signOut: (options?: { onlyHere?: boolean }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -64,8 +65,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
     },
-    signOut: async () => {
-      const { error } = await supabase.auth.signOut();
+    signOut: async ({ onlyHere = false } = {}) => {
+      const { error } = await supabase.auth.signOut({ scope: onlyHere ? "local" : "global" });
       if (error) throw error;
     },
   }), [isSettingPassword, loading, session]);

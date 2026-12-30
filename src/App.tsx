@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { CatalogProvider } from "@/context/CatalogContext";
 import { UploadQueueProvider } from "@/context/UploadQueueContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { SettingsProvider } from "@/context/SettingsContext";
 import AppLayout from "@/components/AppLayout";
 import HomePage from "@/pages/HomePage";
 import VideoDetailPage from "@/pages/VideoDetailPage";
@@ -17,7 +18,11 @@ import CollectionDetailPage from "@/pages/CollectionDetailPage";
 import SearchPage from "@/pages/SearchPage";
 import DashboardPage from "@/pages/DashboardPage";
 import AddVideosPage from "@/pages/AddVideosPage";
+import ProfilePage from "@/pages/ProfilePage";
+import SavedVideosPage from "@/pages/SavedVideosPage";
+import VideosPage from "@/pages/VideosPage";
 import NotFound from "@/pages/NotFound";
+import IdleSignOut from "@/components/IdleSignOut";
 import VaultGate from "@/components/VaultGate";
 
 const queryClient = new QueryClient();
@@ -29,11 +34,18 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
         <VaultGate>
+        <SettingsProvider>
         <CatalogProvider>
         <UploadQueueProvider>
+          <IdleSignOut />
           <AppLayout>
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/videos" element={<VideosPage />} />
+              <Route path="/favourites" element={<SavedVideosPage list="favourites" />} />
+              <Route path="/watch-later" element={<SavedVideosPage list="watch-later" />} />
+              <Route path="/history" element={<SavedVideosPage list="history" />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="/video/:id" element={<VideoDetailPage />} />
               <Route path="/performers" element={<PerformersPage />} />
               <Route path="/performer/:id" element={<PerformerProfilePage />} />
@@ -49,6 +61,7 @@ const App = () => (
           </AppLayout>
         </UploadQueueProvider>
         </CatalogProvider>
+        </SettingsProvider>
         </VaultGate>
         </AuthProvider>
       </BrowserRouter>
