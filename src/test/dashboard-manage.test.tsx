@@ -26,6 +26,16 @@ vi.mock("@/lib/videoStorage", async (importOriginal) => ({
   uploadVideoFileInChunks: uploadVideo,
 }));
 
+const readLength = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/videoFileInfo", () => ({ readVideoDuration: readLength }));
+
+const thumbnail = vi.hoisted(() => ({ make: vi.fn(), upload: vi.fn() }));
+vi.mock("@/lib/videoFrames", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/videoFrames")>()),
+  makeThumbnail: thumbnail.make,
+}));
+vi.mock("@/lib/thumbnailStorage", () => ({ THUMBNAILS_BUCKET: "thumbnails", uploadThumbnailForVideo: thumbnail.upload }));
+
 const openEditForm = async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -48,6 +58,9 @@ const confirmDelete = async () => {
 beforeEach(() => {
   Object.values(api).forEach((mock) => mock.mockReset());
   uploadVideo.mockReset();
+  readLength.mockReset().mockResolvedValue(95);
+  thumbnail.make.mockReset().mockResolvedValue(new File(["x"], "thumbnail.jpg"));
+  thumbnail.upload.mockReset().mockResolvedValue({ path: "owner/v2-1.jpg" });
   api.fetchCatalogData.mockResolvedValue({ videos, performers, tags, collections, userPreferences: null });
   api.upsertVideo.mockResolvedValue(undefined);
   api.deleteVideo.mockResolvedValue({ filesRemoved: true });
@@ -185,5 +198,47 @@ describe("uploading one video file", () => {
     await act(async () => finish({ path: "owner/v2-1.mp4" }));
     expect(screen.queryByText(/owner\/v2-1\.mp4/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Update" })).toBeEnabled();
+  });
+
+  it("makes a thumbnail from the file when the video has none", async () => {
+    uploadVideo.mockResolvedValue({ path: "owner/v2-1.mp4" });
+    await openEditForm();
+    chooseFile(10);
+    expect(await screen.findByText("Hosted file: owner/v2-1.jpg")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(api.upsertVideo).toHaveBeenCalledWith(expect.objectContaining({ thumbnailStoragePath: "owner/v2-1.jpg" })));
+  });
+
+  it("fills in the exact length when the video has none", async () => {
+    api.fetchCatalogData.mockResolvedValue({ videos: videos.map((v) => ({ ...v, duration: 0 })), performers, tags, collections, userPreferences: null });
+    uploadVideo.mockResolvedValue({ path: "owner/v2-1.mp4" });
+    await openEditForm();
+    chooseFile(10);
+    expect(await screen.findByText("Hosted file: owner/v2-1.jpg")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(api.upsertVideo).toHaveBeenCalledWith(expect.objectContaining({ duration: 95 })));
+  });
+
+  it("keeps a thumbnail the owner set", async () => {
+    uploadVideo.mockResolvedValue({ path: "owner/v2-1.mp4" });
+    await openEditForm();
+    fireEvent.change(screen.getByPlaceholderText("https://... or upload below"), { target: { value: "https://example.com/mine.jpg" } });
+    chooseFile(10);
+    expect(await screen.findByText("Hosted file: owner/v2-1.mp4")).toBeInTheDocument();
+    expect(thumbnail.make).not.toHaveBeenCalled();
+  });
+
+  it("doesn't take another video while the thumbnail is being made", async () => {
+    let finish!: (picture: File) => void;
+    uploadVideo.mockResolvedValue({ path: "owner/v2-1.mp4" });
+    thumbnail.make.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    await openEditForm();
+    chooseFile(10);
+    expect(await screen.findByRole("button", { name: "Adding thumbnail..." })).toBeDisabled();
+    expect(screen.getByLabelText(/upload video file/i)).toBeDisabled();
+
+    await act(async () => finish(new File(["x"], "thumbnail.jpg", { type: "image/jpeg" })));
+    expect(await screen.findByRole("button", { name: "Update" })).toBeEnabled();
+    expect(screen.getByLabelText(/upload video file/i)).toBeEnabled();
   });
 });

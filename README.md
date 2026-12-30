@@ -61,7 +61,11 @@ Two private Supabase Storage buckets are created by migrations. Only the owner c
 - The Manage dashboard supports both options per item: paste an external URL, or upload a video file (stored in the `videos` bucket via `src/lib/videoStorage.ts`).
 - **Manage → Add several videos** uploads a batch, one file after another. Titles come from the file names and lengths are read from the files. A failed file can be retried on its own and carries on from where it stopped. Uploads continue while you use other pages, but closing or refreshing the tab ends them.
 - The 1GB limit is set in two places that must match: `file_size_limit` on the `videos` bucket, and `VIDEO_MAX_BYTES` in `src/lib/videoStorage.ts`. The project-wide limit in Supabase's Storage Settings must be at least as high.
-- Thumbnails work the same way (URL or uploaded file); cards and the detail page show the real image when present and fall back to generated gradient art.
+- Uploaded videos get a thumbnail automatically: the best of 12 frames from the last third (`src/lib/videoFrames.ts`). A large, sharp face turned to the camera wins, otherwise the sharpest well-lit frame. **Choose a different frame** in the edit form replaces it with any moment, and **Fill in missing thumbnails and lengths** in Manage fills gaps without touching existing values.
+- Browsers don't open videos in a tab that isn't being looked at, so lengths and thumbnails are read as soon as files are chosen, and anything left waits for the owner to come back to the tab (`src/lib/pageVisibility.ts`). Uploads carry on either way.
+- Frames are read and scored in the browser and only the chosen picture is stored. The face finder (`@vladmandic/face-api`) loads when first needed, and its models are served from `public/face-finder`. It only looks at size, position and direction, never identity.
+- A video linked from another site only allows this if that site sends CORS headers.
+- Thumbnails can also be a URL or an uploaded image; cards and the detail page show the real image when present and fall back to generated gradient art.
 - Uploaded files load through signed links that expire after 6 hours. Anyone holding a link can open that file until it expires.
 - External URLs are only as private as the site that hosts them.
 - Seeded starter videos use external CC-BY sample URLs, so playback works before anything is uploaded.

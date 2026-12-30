@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { Video, Performer, Tag, Collection, ItemKind, VIDEO_FIELD } from "@/types";
-import { createCollection, createPerformer, createTag, deleteItem, deleteVideo, fetchCatalogData, mergeItems, renameItem, upsertVideo } from "@/lib/catalogApi";
+import { addMissingDuration, addMissingThumbnail, createCollection, createPerformer, createTag, deleteItem, deleteVideo, fetchCatalogData, mergeItems, renameItem, upsertVideo } from "@/lib/catalogApi";
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
@@ -15,6 +15,10 @@ interface CatalogContextType {
   toggleFavorite: (id: string) => Promise<void>;
   updateVideo: (video: Video) => Promise<void>;
   addVideo: (video: Video) => Promise<void>;
+  /** Resolves to false when the video already has a thumbnail, which is then kept. */
+  fillThumbnail: (id: string, path: string) => Promise<boolean>;
+  /** Resolves to false when the video already has a length, which is then kept. */
+  fillDuration: (id: string, seconds: number) => Promise<boolean>;
   removeVideo: (video: Video) => Promise<{ filesRemoved: boolean }>;
   addPerformer: (name: string) => Promise<Performer>;
   addTag: (name: string) => Promise<Tag>;
@@ -69,6 +73,18 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     // Save first, so a failed save never leaves a video in the list that isn't stored.
     await upsertVideo(video);
     setVideos((prev) => [video, ...prev.filter((v) => v.id !== video.id)]);
+  }, []);
+
+  const fillThumbnail = useCallback(async (id: string, path: string) => {
+    const filled = await addMissingThumbnail(id, path);
+    if (filled) setVideos((prev) => prev.map((v) => (v.id === id ? { ...v, thumbnailStoragePath: path } : v)));
+    return filled;
+  }, []);
+
+  const fillDuration = useCallback(async (id: string, seconds: number) => {
+    const filled = await addMissingDuration(id, seconds);
+    if (filled) setVideos((prev) => prev.map((v) => (v.id === id ? { ...v, duration: seconds } : v)));
+    return filled;
   }, []);
 
   const removeVideo = useCallback(async (video: Video) => {
@@ -127,7 +143,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     dropItem(kind, id);
   }, [dropItem]);
 
-  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, updateVideo, addVideo, removeVideo, addPerformer, addTag, addCollection, renameCatalogItem, mergeCatalogItems, removeCatalogItem }}>{children}</CatalogContext.Provider>;
+  return <CatalogContext.Provider value={{ videos, performers, tags, collections, loading, error, reload, toggleFavorite, updateVideo, addVideo, fillThumbnail, fillDuration, removeVideo, addPerformer, addTag, addCollection, renameCatalogItem, mergeCatalogItems, removeCatalogItem }}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

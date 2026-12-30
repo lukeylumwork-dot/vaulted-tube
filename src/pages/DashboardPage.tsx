@@ -10,13 +10,17 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Plus, Edit2, Files, Save, Trash2, X } from "lucide-react";
+import FramePicker from "@/components/FramePicker";
 import ManageItems from "@/components/ManageItems";
+import MissingDetails from "@/components/MissingDetails";
 import PickerField from "@/components/PickerField";
 import VideoCard from "@/components/VideoCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { randomPlaceholderColor } from "@/lib/colors";
 import { uploadThumbnailForVideo } from "@/lib/thumbnailStorage";
+import { readVideoDuration } from "@/lib/videoFileInfo";
+import { makeThumbnail } from "@/lib/videoFrames";
 import { uploadVideoFileInChunks, VIDEO_ACCEPT, VIDEO_MAX_LABEL, videoRejectionReason } from "@/lib/videoStorage";
 
 const toMinutes = (seconds: number) => String(Math.round(seconds / 6) / 10);
@@ -45,6 +49,7 @@ export default function DashboardPage() {
     videoUpload.current?.abort();
     videoUpload.current = null;
     setVideoProgress(null);
+    setIsUploadingThumbnail(false);
   };
   useEffect(() => () => videoUpload.current?.abort(), []);
 
@@ -141,19 +146,31 @@ export default function DashboardPage() {
     const file = input.files?.[0];
     if (!file) return;
     const upload = new AbortController();
+    const videoId = editingVideo?.id || crypto.randomUUID();
+    videoUpload.current?.abort();
     try {
       const rejected = videoRejectionReason(file);
       if (rejected) throw new Error(rejected);
       videoUpload.current = upload;
       setVideoProgress(0);
-      const uploaded = await uploadVideoFileInChunks(editingVideo?.id || crypto.randomUUID(), file, {
+      const length = readVideoDuration(file, upload.signal).catch(() => null);
+      const uploaded = await uploadVideoFileInChunks(videoId, file, {
         state: {},
         onProgress: (fraction) => { if (!upload.signal.aborted) setVideoProgress(fraction); },
         signal: upload.signal,
       });
+      const seconds = await length;
       if (upload.signal.aborted) return;
-      setForm((prev) => ({ ...prev, videoStoragePath: uploaded.path, videoUrl: "" }));
+      setForm((prev) => ({
+        ...prev,
+        videoStoragePath: uploaded.path,
+        videoUrl: "",
+        // Two decimals are enough to keep the exact seconds.
+        duration: seconds && !parseFloat(prev.duration) ? String(Math.round(seconds / 0.6) / 100) : prev.duration,
+      }));
       toast({ title: "Video uploaded", description: "The hosted file will be used for playback." });
+      setVideoProgress(null);
+      if (!form.thumbnailUrl.trim() && !form.thumbnailStoragePath) await addAutomaticThumbnail(videoId, file, upload.signal);
     } catch (error) {
       if (upload.signal.aborted) return;
       // Lets the same file be chosen again.
@@ -168,6 +185,20 @@ export default function DashboardPage() {
     }
   };
 
+  /** Fills an empty thumbnail from the video. Never replaces one chosen in the meantime. */
+  const addAutomaticThumbnail = async (videoId: string, file: File, signal: AbortSignal) => {
+    setIsUploadingThumbnail(true);
+    try {
+      const { path } = await uploadThumbnailForVideo(videoId, await makeThumbnail(file, signal));
+      if (signal.aborted) return;
+      setForm((prev) => (prev.thumbnailUrl.trim() || prev.thumbnailStoragePath ? prev : { ...prev, thumbnailStoragePath: path }));
+    } catch {
+      if (!signal.aborted) toast({ title: "No thumbnail could be made", description: "You can upload a thumbnail image instead." });
+    } finally {
+      if (!signal.aborted) setIsUploadingThumbnail(false);
+    }
+  };
+
   const handleThumbnailUpload = async (file: File | null) => {
     if (!file) return;
     const baseId = editingVideo?.id || crypto.randomUUID();
@@ -175,7 +206,7 @@ export default function DashboardPage() {
     try {
       const uploaded = await uploadThumbnailForVideo(baseId, file);
       setForm((prev) => ({ ...prev, thumbnailUrl: "", thumbnailStoragePath: uploaded.path }));
-      toast({ title: "Thumbnail uploaded" });
+      toast({ title: "Thumbnail uploaded", description: `Press ${mode === "edit" ? "Update" : "Add Item"} to save it.` });
     } catch (error) {
       const description = error instanceof Error ? error.message : "Unable to upload thumbnail.";
       toast({ title: "Upload failed", description, variant: "destructive" });
@@ -219,6 +250,7 @@ export default function DashboardPage() {
           </TabsList>
 
           <TabsContent value="videos">
+            <MissingDetails />
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 gap-x-3 gap-y-4">
               {videos.map((v) => (
                 <div key={v.id} className="relative group">
@@ -279,14 +311,24 @@ export default function DashboardPage() {
           <Input value={form.videoUrl} onChange={(e) => setForm((p) => ({ ...p, videoUrl: e.target.value }))} placeholder="External URL (https://example.com/video.mp4) — or upload below" className="bg-secondary h-10" />
           <div className="mt-2">
             <label htmlFor="video-file" className="text-xs text-muted-foreground block mb-1">Upload video file (mp4/webm/ogg/mov, up to {VIDEO_MAX_LABEL})</label>
-            <Input id="video-file" type="file" accept={VIDEO_ACCEPT} disabled={isUploadingVideo} onChange={(e) => void handleVideoFileUpload(e.target)} className="bg-secondary" />
+            <Input id="video-file" type="file" accept={VIDEO_ACCEPT} disabled={isUploadingVideo || isUploadingThumbnail} onChange={(e) => void handleVideoFileUpload(e.target)} className="bg-secondary" />
           </div>
           {form.videoStoragePath ? <p className="text-xs text-muted-foreground mt-1">Hosted file: {form.videoStoragePath}{form.videoUrl.trim() ? " (external URL takes precedence)" : ""}</p> : null}
         </div>
 
         <div>
-          <label className="text-sm font-bold text-foreground mb-1 block">Thumbnail URL</label>
-          <Input value={form.thumbnailUrl} onChange={(e) => setForm((p) => ({ ...p, thumbnailUrl: e.target.value }))} placeholder="https://... or upload below" className="bg-secondary h-10" />
+          <label className="text-sm font-bold text-foreground mb-1 block">Thumbnail</label>
+          <FramePicker
+            media={{
+              videoUrl: form.videoUrl.trim() || undefined,
+              videoStoragePath: form.videoStoragePath || undefined,
+              thumbnailUrl: form.thumbnailUrl.trim() || undefined,
+              thumbnailStoragePath: form.thumbnailStoragePath || undefined,
+            }}
+            disabled={isUploadingThumbnail}
+            onPick={(picture) => void handleThumbnailUpload(picture)}
+          />
+          <Input value={form.thumbnailUrl} onChange={(e) => setForm((p) => ({ ...p, thumbnailUrl: e.target.value }))} aria-label="Thumbnail URL" placeholder="https://... or upload below" className="bg-secondary h-10" />
           <div className="mt-2">
             <label className="text-xs text-muted-foreground block mb-1">Upload thumbnail image (jpg/png/webp)</label>
             <Input type="file" accept="image/png,image/jpeg,image/webp" disabled={isUploadingThumbnail} onChange={(e) => void handleThumbnailUpload(e.target.files?.[0] ?? null)} className="bg-secondary" />
@@ -300,7 +342,7 @@ export default function DashboardPage() {
         </div>
 
         <Button onClick={() => void handleSave()} disabled={isSaving || isDeleting || isUploadingVideo || isUploadingThumbnail} className="w-full">
-          <Save className="h-4 w-4" /> {isSaving ? "Saving..." : isUploadingVideo ? `Uploading video... ${Math.floor(videoProgress * 100)}%` : isUploadingThumbnail ? "Uploading thumbnail..." : mode === "edit" ? "Update" : "Add Item"}
+          <Save className="h-4 w-4" /> {isSaving ? "Saving..." : isUploadingVideo ? `Uploading video... ${Math.floor(videoProgress * 100)}%` : isUploadingThumbnail ? "Adding thumbnail..." : mode === "edit" ? "Update" : "Add Item"}
         </Button>
 
         {editingVideo && (

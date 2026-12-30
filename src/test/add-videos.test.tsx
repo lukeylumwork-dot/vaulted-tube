@@ -4,13 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogProvider, useCatalog } from "@/context/CatalogContext";
 import { UploadQueueProvider } from "@/context/UploadQueueContext";
 import AddVideosPage from "@/pages/AddVideosPage";
+import { setTabHidden } from "@/test/tab";
 import type { Video } from "@/types";
 
 const mocks = vi.hoisted(() => ({
   fetchCatalogData: vi.fn(),
   upsertVideo: vi.fn(),
+  addMissingDuration: vi.fn(),
+  addMissingThumbnail: vi.fn(),
   uploadVideoFileInChunks: vi.fn(),
   readVideoDuration: vi.fn(),
+  makeThumbnail: vi.fn(),
+  uploadThumbnailForVideo: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
@@ -18,6 +23,8 @@ vi.mock("@/lib/catalogApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/catalogApi")>()),
   fetchCatalogData: mocks.fetchCatalogData,
   upsertVideo: mocks.upsertVideo,
+  addMissingDuration: mocks.addMissingDuration,
+  addMissingThumbnail: mocks.addMissingThumbnail,
 }));
 vi.mock("@/lib/videoStorage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/videoStorage")>()),
@@ -27,6 +34,9 @@ vi.mock("@/lib/videoFileInfo", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/videoFileInfo")>()),
   readVideoDuration: mocks.readVideoDuration,
 }));
+
+vi.mock("@/lib/videoFrames", () => ({ makeThumbnail: mocks.makeThumbnail }));
+vi.mock("@/lib/thumbnailStorage", () => ({ THUMBNAILS_BUCKET: "thumbnails", uploadThumbnailForVideo: mocks.uploadThumbnailForVideo }));
 
 type UploadArgs = { state: { path?: string }; onProgress: (fraction: number) => void; signal: AbortSignal };
 
@@ -66,7 +76,12 @@ beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
   mocks.fetchCatalogData.mockResolvedValue({ videos: [], performers: [], tags: [], collections: [], userPreferences: null });
   mocks.upsertVideo.mockResolvedValue(undefined);
+  mocks.addMissingDuration.mockResolvedValue(true);
+  mocks.addMissingThumbnail.mockResolvedValue(true);
+  setTabHidden(false);
   mocks.readVideoDuration.mockResolvedValue(95);
+  mocks.makeThumbnail.mockResolvedValue(new File(["x"], "thumbnail.jpg"));
+  mocks.uploadThumbnailForVideo.mockImplementation(async (id: string) => ({ path: `owner/${id}.jpg` }));
   mocks.uploadVideoFileInChunks.mockImplementation(async (id: string, _file: File, { state }: UploadArgs) => {
     state.path = `owner/${id}.mp4`;
     return { path: state.path };
@@ -81,8 +96,48 @@ describe("adding several videos", () => {
     expect(await screen.findByText("2 of 2 added")).toBeInTheDocument();
     const saved = mocks.upsertVideo.mock.calls.map(([video]) => video as Video);
     expect(saved.map((v) => v.title)).toEqual(["beach day", "skate park"]);
-    expect(saved[0]).toMatchObject({ duration: 95, videoStoragePath: `owner/${saved[0].id}.mp4`, performers: [], tags: [], rating: 3 });
+    expect(saved[0]).toMatchObject({ duration: 95, videoStoragePath: `owner/${saved[0].id}.mp4`, thumbnailStoragePath: `owner/${saved[0].id}.jpg`, performers: [], tags: [], rating: 3 });
     expect(screen.getByText("In library: skate park, beach day")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the picture can't be made", () => mocks.makeThumbnail.mockRejectedValue(new Error("unreadable"))],
+    ["the picture can't be stored", () => mocks.uploadThumbnailForVideo.mockRejectedValue(new Error("busy"))],
+  ])("still adds the video when %s, and says so", async (_case, breakIt) => {
+    breakIt();
+    await renderPage();
+    choose(makeFile("one.mp4"));
+    expect(await screen.findByText("1 of 1 added")).toBeInTheDocument();
+    expect(row("one.mp4").getByText(/No thumbnail could be made/)).toBeInTheDocument();
+    expect(mocks.upsertVideo.mock.calls[0][0].thumbnailStoragePath).toBeUndefined();
+  });
+
+  it("reads every length and thumbnail straight away, without waiting for the uploads", async () => {
+    mocks.uploadVideoFileInChunks.mockReturnValue(new Promise(() => undefined));
+    await renderPage();
+    choose(makeFile("one.mp4"), makeFile("two.mp4"), makeFile("three.mp4"));
+    await waitFor(() => expect(mocks.makeThumbnail).toHaveBeenCalledTimes(3));
+    expect(mocks.readVideoDuration).toHaveBeenCalledTimes(3);
+    expect(uploadedNames()).toEqual(["one.mp4"]);
+  });
+
+  it("saves the video while the tab is hidden, then fills in its length and thumbnail", async () => {
+    let readLength!: (seconds: number) => void;
+    let takePicture!: (picture: File) => void;
+    mocks.readVideoDuration.mockReturnValue(new Promise((resolve) => { readLength = resolve; }));
+    mocks.makeThumbnail.mockReturnValue(new Promise((resolve) => { takePicture = resolve; }));
+    setTabHidden(true);
+    await renderPage();
+    choose(makeFile("one.mp4"));
+
+    expect(await screen.findByText("1 of 1 added")).toBeInTheDocument();
+    const { id } = mocks.upsertVideo.mock.calls[0][0] as Video;
+    expect(screen.queryByText(/No thumbnail could be made/)).not.toBeInTheDocument();
+
+    setTabHidden(false);
+    await act(async () => { readLength(95); takePicture(new File(["x"], "thumbnail.jpg")); });
+    await waitFor(() => expect(mocks.addMissingThumbnail).toHaveBeenCalledWith(id, `owner/${id}.jpg`));
+    expect(mocks.addMissingDuration).toHaveBeenCalledWith(id, 95);
   });
 
   it("shows progress for the current file while the rest wait", async () => {
@@ -127,6 +182,8 @@ describe("adding several videos", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry one" }));
     expect(await screen.findByText("1 of 1 added")).toBeInTheDocument();
     expect(mocks.uploadVideoFileInChunks).toHaveBeenCalledTimes(1);
+    expect(mocks.makeThumbnail).toHaveBeenCalledTimes(1);
+    expect(mocks.uploadThumbnailForVideo).toHaveBeenCalledTimes(1);
     expect(screen.getByText("In library: one")).toBeInTheDocument();
   });
 
